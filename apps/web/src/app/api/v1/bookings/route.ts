@@ -1,0 +1,239 @@
+import { bookingInput, dateSchema, transitionInput } from "@servicehub/shared/booking";
+import { NextResponse } from "next/server";
+import { readSession } from "@/server/auth/service";
+import {
+  activeBookings,
+  expireBookings,
+  holdMs,
+  localDate,
+  lockProvider,
+  scheduleSlots,
+  visibleService,
+} from "@/server/booking";
+import { getDb } from "@/server/db";
+import { readBoundedJson } from "@/server/read-bounded-json";
+import type { Prisma } from "@/generated/prisma/client";
+
+const select = {
+  id: true,
+  serviceId: true,
+  serviceName: true,
+  priceTzs: true,
+  durationMinutes: true,
+  startsAt: true,
+  endsAt: true,
+  expiresAt: true,
+  status: true,
+  provider: { select: { businessName: true } },
+  customer: { select: { name: true } },
+} satisfies Prisma.BookingSelect;
+
+function booking(row: Prisma.BookingGetPayload<{ select: typeof select }>, role: string) {
+  const { provider, customer, ...data } = row;
+  return { ...data, counterpart: role === "PROVIDER" ? customer.name : provider.businessName };
+}
+function reply(data: object, status = 200) {
+  return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
+}
+function problem(message: string, status: number) {
+  return reply({ message }, status);
+}
+
+async function handle(request: Request) {
+  try {
+    const user = await readSession(
+      /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get("authorization") ?? "")?.[1],
+    );
+    if (!user || user.role === "ADMIN") return problem("Sign in as a customer or provider.", 403);
+    const db = getDb();
+    const scope = user.role === "CUSTOMER" ? { customerId: user.id } : { providerId: user.id };
+    const params = new URL(request.url).searchParams;
+
+    if (request.method === "GET") {
+      const serviceId = params.get("serviceId");
+      const now = new Date();
+      if (serviceId) {
+        if (user.role !== "CUSTOMER")
+          return problem("Sign in as a customer to choose a slot.", 403);
+        const date = dateSchema.safeParse(params.get("date"));
+        if (!date.success || serviceId.length > 64)
+          return problem("Choose a valid service and date.", 400);
+        const service = await db.service.findFirst({
+          where: { id: serviceId, ...visibleService },
+          include: { provider: true },
+        });
+        if (!service) return problem("This service is unavailable.", 404);
+        const starts = scheduleSlots(
+          service.provider.availability,
+          date.data,
+          service.durationMinutes,
+          now,
+        );
+        if (!starts.length) return reply({ starts: [] });
+        const durationMs = service.durationMinutes * 60_000;
+        const reserved = await db.booking.findMany({
+          where: {
+            AND: [
+              activeBookings(now),
+              { OR: [{ providerId: service.providerId }, { customerId: user.id }] },
+            ],
+            startsAt: { lt: new Date(starts.at(-1)!.getTime() + durationMs) },
+            endsAt: { gt: starts[0] },
+          },
+          select: { startsAt: true, endsAt: true },
+        });
+        return reply({
+          starts: starts.filter(
+            (start) =>
+              !reserved.some(
+                (row) =>
+                  row.startsAt.getTime() < start.getTime() + durationMs && row.endsAt > start,
+              ),
+          ),
+        });
+      }
+      const page = Math.max(1, Math.min(1000, Number.parseInt(params.get("page") ?? "1", 10) || 1));
+      const rows = await db.$transaction(async (tx) => {
+        await expireBookings(tx, scope, now);
+        return tx.booking.findMany({
+          where: scope,
+          select,
+          orderBy:
+            user.role === "CUSTOMER"
+              ? [{ createdAt: "desc" }, { id: "desc" }]
+              : [{ startsAt: "desc" }, { id: "desc" }],
+          skip: (page - 1) * 20,
+          take: 21,
+        });
+      });
+      return reply({
+        bookings: rows.slice(0, 20).map((row) => booking(row, user.role)),
+        hasNext: rows.length > 20,
+      });
+    }
+
+    if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
+      return problem("Send a JSON request.", 415);
+    const body = await readBoundedJson(request);
+    if (request.method === "POST") {
+      if (user.role !== "CUSTOMER") return problem("Only customers can book services.", 403);
+      const parsed = bookingInput.safeParse(body);
+      if (!parsed.success) return problem("Choose a valid appointment time.", 400);
+      const { serviceId, startsAt, requestId } = parsed.data;
+      const start = new Date(startsAt);
+      const key = { customerId_requestId: { customerId: user.id, requestId } };
+      function replay(row: Prisma.BookingGetPayload<{ select: typeof select }>) {
+        if (row.serviceId !== serviceId || row.startsAt.getTime() !== start.getTime())
+          return problem("That request key is already in use.", 409);
+        return reply(booking(row, "CUSTOMER"));
+      }
+      const previous = await db.booking.findUnique({ where: key, select });
+      if (previous) {
+        await db.$transaction((tx) => expireBookings(tx, { id: previous.id }, new Date()));
+        return replay(await db.booking.findUniqueOrThrow({ where: key, select }));
+      }
+      const serviceOwner = await db.service.findUnique({
+        where: { id: serviceId },
+        select: { providerId: true },
+      });
+      if (!serviceOwner) return problem("This service is unavailable.", 404);
+      try {
+        return await db.$transaction(async (tx) => {
+          // All competing bookings for this provider pass through the same row lock.
+          await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${user.id} FOR UPDATE`;
+          await lockProvider(tx, serviceOwner.providerId);
+          const now = new Date();
+          await expireBookings(tx, { providerId: serviceOwner.providerId }, now);
+          const existing = await tx.booking.findUnique({ where: key, select });
+          if (existing) return replay(existing);
+          const service = await tx.service.findFirst({
+            where: { id: serviceId, ...visibleService },
+            include: { provider: true },
+          });
+          if (!service) return problem("This service is unavailable.", 404);
+          const valid = scheduleSlots(
+            service.provider.availability,
+            localDate(start),
+            service.durationMinutes,
+            now,
+          );
+          if (!valid.some((slot) => slot.getTime() === start.getTime()))
+            return problem("This time is outside the provider's current availability.", 409);
+          const end = new Date(start.getTime() + service.durationMinutes * 60_000);
+          const clash = await tx.booking.findFirst({
+            where: {
+              AND: [
+                activeBookings(now),
+                { OR: [{ providerId: service.providerId }, { customerId: user.id }] },
+              ],
+              startsAt: { lt: end },
+              endsAt: { gt: start },
+            },
+          });
+          if (clash)
+            return problem("Someone already reserved this time. Choose another slot.", 409);
+          const row = await tx.booking.create({
+            data: {
+              customerId: user.id,
+              providerId: service.providerId,
+              serviceId,
+              requestId,
+              serviceName: service.title,
+              priceTzs: service.priceTzs,
+              durationMinutes: service.durationMinutes,
+              startsAt: start,
+              endsAt: end,
+              expiresAt: new Date(Math.min(start.getTime(), now.getTime() + holdMs)),
+              history: { create: { status: "HELD", actorId: user.id } },
+            },
+            select,
+          });
+          return reply(booking(row, user.role), 201);
+        });
+      } catch (error) {
+        if (!(error && typeof error === "object" && "code" in error && error.code === "P2002"))
+          throw error;
+        const existing = await db.booking.findUnique({ where: key, select });
+        if (!existing) throw error;
+        return replay(existing);
+      }
+    }
+
+    const parsed = transitionInput.safeParse(body);
+    if (!parsed.success) return problem("Choose a valid booking action.", 400);
+    const { id, action } = parsed.data;
+    const target = await db.booking.findFirst({
+      where: { id, ...scope },
+      select: { providerId: true },
+    });
+    if (!target) return problem("Booking not found.", 404);
+    return await db.$transaction(async (tx) => {
+      await lockProvider(tx, target.providerId);
+      await tx.$queryRaw`SELECT "id" FROM "Booking" WHERE "id" = ${id} FOR UPDATE`;
+      const now = new Date();
+      await expireBookings(tx, { id }, now);
+      const row = await tx.booking.findUniqueOrThrow({ where: { id }, select });
+      const status =
+        action === "confirm" ? "CONFIRMED" : action === "cancel" ? "CANCELLED" : "COMPLETED";
+      if (row.status === status) return reply(booking(row, user.role));
+      const allowed =
+        action === "confirm"
+          ? user.role === "CUSTOMER" && row.status === "HELD" && row.startsAt > now
+          : action === "cancel"
+            ? (row.status === "HELD" || row.status === "CONFIRMED") && row.startsAt > now
+            : user.role === "PROVIDER" && row.status === "CONFIRMED" && row.endsAt <= now;
+      if (!allowed) return problem("This booking can no longer be changed that way.", 409);
+      const updated = await tx.booking.update({
+        where: { id },
+        data: { status, expiresAt: null, history: { create: { status, actorId: user.id } } },
+        select,
+      });
+      return reply(booking(updated, user.role));
+    });
+  } catch {
+    return problem("Could not complete the booking request. Try again.", 503);
+  }
+}
+export const GET = handle;
+export const POST = handle;
+export const PATCH = handle;

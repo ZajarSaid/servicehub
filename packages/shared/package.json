@@ -1,0 +1,19 @@
+{
+  "name": "@servicehub/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./auth": "./src/auth.ts",
+    "./profile": "./src/profile.ts",
+    "./catalog": "./src/catalog.ts",
+    "./booking": "./src/booking.ts"
+  },
+  "dependencies": {
+    "zod": "^4.1.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

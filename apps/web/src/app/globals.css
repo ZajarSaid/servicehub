@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --card: #ffffff;
+  --muted-foreground: #475569;
+  --border: #cbd5e1;
+  --radius: 1rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-card: var(--card);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Inter Variable", Arial, sans-serif;
+}
+
+.admin-theme {
+  --background: #faf8ed;
+  --card: #fffef8;
+  --primary: #236044;
+  --muted-foreground: #49584e;
+  --border: #dedbc8;
+}
+
+.admin-action {
+  transition:
+    background-color 150ms ease-out,
+    scale 150ms ease-out;
+}
+
+.admin-action:not(:disabled):active {
+  scale: 0.96;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-enter {
+    animation: admin-enter 280ms ease-out both;
+  }
+}
+
+@keyframes admin-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-action {
+    transition-property: background-color;
+  }
+
+  .admin-action:not(:disabled):active {
+    scale: none;
+  }
+}

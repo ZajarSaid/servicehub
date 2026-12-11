@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "ServiceHub",
+    "slug": "servicehub",
+    "scheme": "servicehub",
+    "orientation": "portrait",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": false,
+          "photosPermission": "Allow ServiceHub to access photos you choose for your profile.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    }
+  }
+}

@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CUSTOMER
+  PROVIDER
+  ADMIN
+}
+
+enum VerificationPurpose {
+  ACTIVATION
+  RESET
+}
+
+model User {
+  id              String                 @id @default(cuid())
+  email           String                 @unique
+  name            String
+  passwordHash    String
+  role            Role
+  emailVerifiedAt DateTime?
+  deactivatedAt   DateTime?
+  createdAt       DateTime               @default(now())
+  sessions        Session[]
+  tokens          VerificationToken[]
+  customerProfile CustomerProfile?
+  providerProfile ProviderProfile?
+  providerReviews ProviderProfile[]      @relation("ProviderReviewer")
+  bookings        Booking[]
+  bookingEvents   BookingStatusHistory[]
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  tokenHash String              @id
+  userId    String
+  purpose   VerificationPurpose
+  expiresAt DateTime
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+}
+
+model AuthRateLimit {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+enum ProviderApprovalStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model CustomerProfile {
+  userId        String  @id
+  phone         String
+  imageUrl      String?
+  imagePublicId String?
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ProviderProfile {
+  userId        String                 @id
+  businessName  String
+  location      String
+  phone         String
+  description   String
+  imageUrl      String?
+  imagePublicId String?
+  status        ProviderApprovalStatus @default(DRAFT)
+  submittedAt   DateTime?
+  reviewedAt    DateTime?
+  reviewedById  String?
+  reviewReason  String?
+  version       Int                    @default(0)
+  user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy    User?                  @relation("ProviderReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  services     Service[]
+  availability Json?
+  bookings     Booking[]
+
+  @@index([status, submittedAt])
+}
+
+enum ServiceCategory {
+  HOME
+  REPAIR
+  BEAUTY
+  EVENTS
+  LESSONS
+  OTHER
+}
+
+model Service {
+  id              String          @id @default(cuid())
+  providerId      String
+  provider        ProviderProfile @relation(fields: [providerId], references: [userId], onDelete: Restrict)
+  title           String
+  description     String
+  category        ServiceCategory
+  priceTzs        Int
+  durationMinutes Int
+  published       Boolean         @default(false)
+  imageUrl        String?
+  imagePublicId   String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  bookings        Booking[]
+
+  @@index([providerId, createdAt, id])
+  @@index([published, category, createdAt, id])
+  @@index([published, createdAt, id])
+}
+
+enum BookingStatus {
+  HELD
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  EXPIRED
+}
+
+model Booking {
+  id              String                 @id @default(cuid())
+  customerId      String
+  customer        User                   @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  providerId      String
+  provider        ProviderProfile        @relation(fields: [providerId], references: [userId], onDelete: Restrict)
+  serviceId       String
+  service         Service                @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  requestId       String
+  serviceName     String
+  priceTzs        Int
+  durationMinutes Int
+  startsAt        DateTime               @db.Timestamptz(3)
+  endsAt          DateTime               @db.Timestamptz(3)
+  expiresAt       DateTime?              @db.Timestamptz(3)
+  status          BookingStatus          @default(HELD)
+  history         BookingStatusHistory[]
+  createdAt       DateTime               @default(now())
+
+  @@unique([customerId, requestId])
+  @@index([providerId, startsAt])
+  @@index([customerId, startsAt])
+  @@index([status, expiresAt])
+}
+
+model BookingStatusHistory {
+  id        String        @id @default(cuid())
+  bookingId String
+  booking   Booking       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  actorId   String?
+  actor     User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  status    BookingStatus
+  createdAt DateTime      @default(now())
+
+  @@index([bookingId, createdAt])
+}
