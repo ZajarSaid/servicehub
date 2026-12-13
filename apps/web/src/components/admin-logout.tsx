@@ -26,18 +26,19 @@ export function AdminLogout() {
     }
   }
   return (
-    <div className="mt-2">
+    <div>
       <button
         type="button"
         disabled={pending}
+        aria-busy={pending}
         onClick={() => void logout()}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-sm font-semibold text-emerald-100 transition-colors duration-150 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-60"
+        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-start text-sm font-semibold text-primary transition-colors duration-150 enabled:hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark disabled:opacity-60"
       >
         <LogOut aria-hidden size={16} />
         {pending ? "Signing out…" : "Sign out"}
       </button>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-200">
+        <p role="alert" className="mt-2 text-sm text-error-ink">
           Unable to sign out. Try again.
         </p>
       )}

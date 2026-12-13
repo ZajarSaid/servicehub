@@ -1,26 +1,21 @@
 import { requireAdmin } from "@/server/auth/admin";
-import { ArrowUpRight, ClipboardCheck, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, ClipboardCheck } from "lucide-react";
 import Link from "next/link";
 import { ConnectionCheck } from "./connection-check";
 
 export default async function AdminHome() {
-  await requireAdmin();
+  const admin = await requireAdmin();
   return (
     <div className="admin-enter space-y-7">
-      <header className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 to-emerald-700 p-6 text-white sm:p-10">
-        <ShieldCheck
-          aria-hidden
-          className="pointer-events-none absolute end-5 top-1/2 -z-10 hidden size-48 -translate-y-1/2 text-white/10 sm:block"
-          strokeWidth={1}
-        />
-        <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">Dashboard</h1>
-        <p className="mt-3 max-w-md leading-relaxed text-emerald-100">
-          Review provider applications and check whether the ServiceHub API is reachable.
+      <header className="space-y-2">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Dashboard</h1>
+        <p className="break-words text-sm leading-relaxed text-muted-foreground">
+          Welcome back, {admin.name}.
         </p>
       </header>
       <div className="grid gap-5 md:grid-cols-2">
-        <section className="flex flex-col items-start rounded-2xl bg-card p-6 shadow-sm ring-1 ring-slate-950/5">
-          <span className="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+        <section className="flex flex-col items-start min-w-0 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+          <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
             <ClipboardCheck aria-hidden size={22} />
           </span>
           <h2 className="mt-4 text-lg font-semibold tracking-tight">Provider applications</h2>
@@ -29,9 +24,9 @@ export default async function AdminHome() {
           </p>
           <Link
             href="/admin/providers"
-            className="admin-action mt-auto inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="admin-action mt-auto inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
           >
-            Review applications <ArrowUpRight aria-hidden size={16} />
+            Review applications <ArrowUpRight aria-hidden size={16} className="shrink-0" />
           </Link>
         </section>
         <ConnectionCheck />

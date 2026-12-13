@@ -2,11 +2,16 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import type { ComponentProps, PropsWithChildren } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Action } from "./auth-ui";
-import { pageLayout, palette } from "./theme";
+import { DottedBackground } from "./dotted-background";
+import { pageLayout, palette, radius, spacing, typography } from "./theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
-export function EmptyState({
+export function EmptyState(props: PropsWithChildren<{ icon: IconName; title: string }>) {
+  return <TitledCard {...props} />;
+}
+
+export function TitledCard({
   icon,
   title,
   children,
@@ -67,12 +72,27 @@ export function PageHeading({ title }: { title: string }) {
   );
 }
 
+export function Page({ title, children }: PropsWithChildren<{ title: string }>) {
+  return (
+    <View style={pageLayout.screen}>
+      <DottedBackground />
+      <ScrollView
+        contentContainerStyle={pageLayout.content}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+      >
+        <PageHeading title={title} />
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
 export function Screen({ title, children }: PropsWithChildren<{ title: string }>) {
   return (
-    <ScrollView style={pageLayout.screen} contentContainerStyle={pageLayout.content}>
-      <PageHeading title={title} />
+    <Page title={title}>
       <View style={pageLayout.card}>{children}</View>
-    </ScrollView>
+    </Page>
   );
 }
 
@@ -83,28 +103,27 @@ export function Body({ children }: PropsWithChildren) {
 }
 
 const styles = StyleSheet.create({
-  hero: { backgroundColor: palette.text, borderRadius: 24, padding: 22 },
-  heading: { fontFamily: "Inter_700Bold", fontSize: 28, color: palette.white },
+  hero: { paddingVertical: spacing.sm },
+  heading: { ...typography.title, color: palette.text },
   iconTile: {
     width: 44,
     height: 44,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: palette.greenWash,
+    backgroundColor: palette.accentWash,
   },
-  stateTitle: { color: palette.text, fontFamily: "Inter_700Bold", fontSize: 18 },
-  loading: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
+  stateTitle: { ...typography.section, color: palette.text },
+  loading: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.lg },
   badge: {
     alignSelf: "flex-start",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 13,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.control,
+    ...typography.caption,
   },
-  neutral: { backgroundColor: palette.background, color: palette.muted },
-  positive: { backgroundColor: palette.greenWash, color: palette.primary },
-  attention: { backgroundColor: palette.amberWash, color: palette.amberInk },
-  body: { fontFamily: "Inter_400Regular", fontSize: 16, lineHeight: 24, color: palette.muted },
+  neutral: { backgroundColor: palette.background, color: palette.textSecondary },
+  positive: { backgroundColor: palette.successWash, color: palette.success },
+  attention: { backgroundColor: palette.warningWash, color: palette.warning },
+  body: { ...typography.body, color: palette.textSecondary },
 });

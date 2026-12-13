@@ -1,28 +1,14 @@
-import { pageLayout, palette } from "./theme";
+import { pageLayout, palette, radius, spacing, typography } from "./theme";
 import { categoryLabels, type Category, type Service } from "@servicehub/shared/catalog";
 import type { PropsWithChildren } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Action } from "./auth-ui";
-import { PageHeading } from "./ui";
+export { Page as CatalogScreen } from "./ui";
 
 const currency = new Intl.NumberFormat("en-TZ");
 
-export function CatalogScreen({ title, children }: PropsWithChildren<{ title: string }>) {
-  return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      automaticallyAdjustKeyboardInsets
-      keyboardShouldPersistTaps="handled"
-    >
-      <PageHeading title={title} />
-      {children}
-    </ScrollView>
-  );
-}
-
 export function CatalogCard({ children }: PropsWithChildren) {
-  return <View style={styles.card}>{children}</View>;
+  return <View style={pageLayout.card}>{children}</View>;
 }
 
 export function ServiceSummary({ service, details }: { service: Service; details?: boolean }) {
@@ -140,31 +126,34 @@ export function Pager({
 }
 
 export const styles = StyleSheet.create({
-  ...pageLayout,
-  title: { color: palette.text, fontFamily: "Inter_700Bold", fontSize: 22 },
-  image: { width: "100%", height: 160, borderRadius: 14, backgroundColor: palette.greenWash },
-  name: { color: palette.text, fontFamily: "Inter_700Bold", fontSize: 18 },
-  meta: { color: palette.muted, fontSize: 15, lineHeight: 22 },
-  price: { color: palette.primary, fontFamily: "Inter_600SemiBold", fontSize: 15 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  image: {
+    width: "100%",
+    height: 160,
+    borderRadius: radius.control,
+    backgroundColor: palette.accentWash,
+  },
+  name: { ...typography.section, color: palette.text },
+  meta: { ...typography.body, color: palette.textSecondary },
+  price: { ...typography.control, color: palette.primary },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   chip: {
     minHeight: 48,
     justifyContent: "center",
     paddingHorizontal: 13,
-    paddingVertical: 8,
+    paddingVertical: spacing.sm,
     borderRadius: 24,
     borderColor: palette.inputBorder,
     borderWidth: 1,
     backgroundColor: palette.surface,
   },
   active: {
-    backgroundColor: palette.greenWash,
+    backgroundColor: palette.accentWash,
     borderColor: palette.primary,
     borderWidth: 2,
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
   subdued: { opacity: 0.72 },
-  chipLabel: { color: palette.primary, fontFamily: "Inter_600SemiBold" },
-  activeLabel: { fontFamily: "Inter_700Bold" },
+  chipLabel: { ...typography.control, color: palette.primary },
+  activeLabel: { fontFamily: typography.title.fontFamily },
 });

@@ -1,9 +1,20 @@
 import { profileStatusLabel } from "@servicehub/shared/profile";
 import Link from "next/link";
 import { ClipboardCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/server/auth/admin";
 import { getDb } from "@/server/db";
 import { reviewProvider } from "./actions";
+
+const statusTones = {
+  DRAFT: "bg-surface text-muted-foreground",
+  PENDING: "bg-warning-subtle text-warning-ink",
+  APPROVED: "bg-success-subtle text-success-ink",
+  REJECTED: "bg-warning-subtle text-warning-ink",
+};
+
+const filterClass =
+  "inline-flex min-h-12 items-center rounded-xl border border-primary/60 bg-card px-4 text-sm font-semibold text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground";
 
 const notices = new Map([
   ["saved", "Application reviewed."],
@@ -21,6 +32,12 @@ export default async function ProvidersPage({
   await requireAdmin();
   const { notice, page, view } = await searchParams;
   const history = view === "history";
+  const noticeTone =
+    notice === "invalid"
+      ? "bg-error-subtle text-error-ink"
+      : notice === "stale" || notice === "email-failed"
+        ? "bg-warning-subtle text-warning-ink"
+        : "bg-success-subtle text-success-ink";
   const current = Math.min(10000, Math.max(1, Number.parseInt(page ?? "1", 10) || 1));
   const rows = await getDb().providerProfile.findMany({
     where: history ? { status: { in: ["APPROVED", "REJECTED"] } } : { status: "PENDING" },
@@ -35,8 +52,8 @@ export default async function ProvidersPage({
   return (
     <section className="admin-enter max-w-4xl space-y-6">
       <header>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-950">Provider applications</h1>
-        <p className="mt-2 text-slate-600">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Provider applications</h1>
+        <p className="mt-2 text-muted-foreground">
           Review business details before granting provider approval.
         </p>
       </header>
@@ -44,33 +61,26 @@ export default async function ProvidersPage({
         <Link
           href="/admin/providers"
           aria-current={history ? undefined : "page"}
-          className="inline-flex min-h-12 items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold aria-[current=page]:border-emerald-600 aria-[current=page]:bg-emerald-50"
+          className={filterClass}
         >
           In review
         </Link>
         <Link
           href="/admin/providers?view=history"
           aria-current={history ? "page" : undefined}
-          className="inline-flex min-h-12 items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold aria-[current=page]:border-emerald-600 aria-[current=page]:bg-emerald-50"
+          className={filterClass}
         >
           Reviewed
         </Link>
       </nav>
       {notice && notices.has(notice) && (
-        <p
-          role="status"
-          className={
-            notice === "email-failed"
-              ? "rounded-xl bg-amber-100 p-4 text-amber-950"
-              : "rounded-xl bg-emerald-50 p-4 text-emerald-950"
-          }
-        >
+        <p role="status" className={`rounded-xl p-4 ${noticeTone}`}>
           {notices.get(notice)}
         </p>
       )}
       {!rows.length && (
-        <div className="rounded-2xl bg-card p-8 text-slate-700 shadow-sm ring-1 ring-slate-950/5">
-          <ClipboardCheck aria-hidden size={24} className="mb-3 text-emerald-700" />
+        <div className="rounded-2xl border border-border bg-card p-5 text-muted-foreground shadow-sm sm:p-8">
+          <ClipboardCheck aria-hidden size={24} className="mb-3 text-primary" />
           {history
             ? "No reviewed applications on this page."
             : "No applications waiting for review."}
@@ -79,32 +89,34 @@ export default async function ProvidersPage({
       {rows.slice(0, 20).map((row) => (
         <article
           key={row.userId}
-          className="min-w-0 space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+          className="min-w-0 space-y-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"
         >
           <header className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="break-words text-xl font-semibold text-slate-950">
+              <h2 className="break-words text-xl font-semibold text-foreground">
                 {row.businessName}
               </h2>
-              <p className="mt-1 break-words text-sm text-slate-600">
+              <p className="mt-1 break-words text-sm text-muted-foreground">
                 {row.user.name} · {row.user.email}
               </p>
             </div>
-            <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-900">
+            <span
+              className={`rounded-full px-3 py-1 text-sm font-semibold ${statusTones[row.status]}`}
+            >
               {profileStatusLabel[row.status]}
             </span>
           </header>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="font-semibold">Service area</dt>
-              <dd className="break-words text-slate-700">{row.location}</dd>
+              <dd className="break-words text-muted-foreground">{row.location}</dd>
             </div>
             <div>
               <dt className="font-semibold">Business phone</dt>
-              <dd className="break-words text-slate-700">{row.phone}</dd>
+              <dd className="break-words text-muted-foreground">{row.phone}</dd>
             </div>
           </dl>
-          <p className="whitespace-pre-wrap break-words text-sm text-slate-700">
+          <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
             {row.description}
           </p>
           {row.imageUrl && (
@@ -112,20 +124,20 @@ export default async function ProvidersPage({
               href={row.imageUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-12 items-center text-sm font-semibold text-emerald-700 underline"
+              className="inline-flex min-h-12 items-center text-sm font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
             >
               Open business photo in a new tab
             </a>
           )}
           {row.reviewReason && (
-            <p className="break-words rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+            <p className="break-words rounded-xl bg-warning-subtle p-3 text-sm text-warning-ink">
               {row.reviewReason}
             </p>
           )}
           {row.status === "PENDING" && (
             <form
               action={reviewProvider.bind(null, row.userId, row.version)}
-              className="space-y-4 border-t border-slate-200 pt-5"
+              className="space-y-4 border-t border-border pt-5"
             >
               <label className="block text-sm font-semibold">
                 Reason for requesting changes
@@ -133,44 +145,48 @@ export default async function ProvidersPage({
                   name="reason"
                   maxLength={500}
                   rows={2}
-                  className="mt-2 block w-full rounded-xl border border-slate-500 px-3 py-2 focus-visible:outline-2 focus-visible:outline-emerald-700"
+                  className="mt-2 block w-full rounded-xl border border-muted-foreground/70 bg-card px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
                 />
               </label>
               <div className="flex flex-wrap gap-3">
-                <button
-                  type="submit"
-                  name="decision"
-                  value="APPROVED"
-                  className="admin-action min-h-12 rounded-xl bg-emerald-700 px-4 font-semibold text-white hover:bg-emerald-800"
-                >
+                <Button type="submit" name="decision" value="APPROVED">
                   Approve
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
                   name="decision"
                   value="REJECTED"
-                  className="admin-action min-h-12 rounded-xl border border-slate-500 px-4 font-semibold hover:bg-slate-50"
+                  className="border border-primary/60 bg-card text-primary enabled:hover:bg-primary/10 enabled:active:bg-primary/15"
                 >
                   Request changes
-                </button>
+                </Button>
               </div>
             </form>
           )}
         </article>
       ))}
       {(current > 1 || rows.length > 20) && (
-        <div className="flex flex-wrap gap-4 text-sm font-semibold text-emerald-700">
+        <nav
+          aria-label="Application pages"
+          className="flex flex-wrap gap-4 text-sm font-semibold text-primary"
+        >
           {current > 1 && (
-            <Link className="inline-flex min-h-12 items-center underline" href={href(current - 1)}>
+            <Link
+              className="inline-flex min-h-12 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
+              href={href(current - 1)}
+            >
               Previous page
             </Link>
           )}
           {rows.length > 20 && (
-            <Link className="inline-flex min-h-12 items-center underline" href={href(current + 1)}>
+            <Link
+              className="inline-flex min-h-12 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
+              href={href(current + 1)}
+            >
               Next page
             </Link>
           )}
-        </div>
+        </nav>
       )}
     </section>
   );

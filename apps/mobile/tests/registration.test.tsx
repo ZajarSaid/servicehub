@@ -9,7 +9,10 @@ jest.mock("../src/session", () => ({
 
 test("registration lets users reveal each password independently and requires a match", async () => {
   await render(<SignIn />);
-  await fireEvent.press(screen.getByRole("button", { name: "Create an account" }));
+  await fireEvent.press(screen.getByRole("link", { name: "Forgot password?" }));
+  expect(screen.getByRole("header", { name: "Reset your password" })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Back to sign in" }));
+  await fireEvent.press(screen.getByRole("link", { name: "Register" }));
 
   const customer = () => screen.getByRole("button", { name: "Customer", selected: true });
   expect(customer()).toBeOnTheScreen();

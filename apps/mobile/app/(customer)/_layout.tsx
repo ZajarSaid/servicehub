@@ -9,6 +9,7 @@ export default function CustomerTabs() {
         name="index"
         options={{
           title: "Home",
+          headerTitle: "ServiceHub",
           tabBarIcon: ({ focused, color, size }) => (
             <Ionicons color={color} size={size} name={focused ? "home" : "home-outline"} />
           ),

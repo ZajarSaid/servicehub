@@ -30,17 +30,17 @@ export function AdminNavigation() {
   return (
     <nav
       aria-label="Administration"
-      className="mt-6 grid grid-cols-2 gap-1 sm:grid-cols-4 lg:grid-cols-1"
+      className="mt-5 mb-5 grid grid-cols-2 gap-1 sm:grid-cols-4 lg:grid-cols-1"
     >
       {sections.map(([label, href, Icon]) => (
         <Link
           key={href}
           href={href}
           aria-current={pathname === href ? "page" : undefined}
-          className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-emerald-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-amber-200 aria-[current=page]:bg-amber-200 aria-[current=page]:text-emerald-950"
+          className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:bg-primary/10 hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary-foreground"
         >
           <Icon aria-hidden size={18} className="shrink-0" />
-          {label}
+          <span className="min-w-0 break-words">{label}</span>
         </Link>
       ))}
     </nav>

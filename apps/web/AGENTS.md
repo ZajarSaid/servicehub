@@ -15,3 +15,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## ServiceHub web design
+
+- Follow the root UI instructions, [DESIGN.md](../../DESIGN.md) and the [migration roadmap](../../docs/design/MIGRATION.md) for web interface work.
+- During the migration, use the existing Tailwind and CSS custom-property boundary in `src/app/globals.css`, shared web primitives and colors from `packages/shared/src/theme/colors.ts`. Preserve server rendering and existing admin and account recovery behavior.

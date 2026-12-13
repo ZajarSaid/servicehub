@@ -1,6 +1,6 @@
-import { Loading, StatusBadge } from "./ui";
+import { Loading, Page, StatusBadge } from "./ui";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { pageLayout, palette } from "./theme";
+import { pageLayout, palette, radius, spacing, typography } from "./theme";
 import {
   customerProfileInput,
   customerProfileSchema,
@@ -14,7 +14,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { Action, Field, Message } from "./auth-ui";
 import { getLocalProfilePhoto, saveLocalProfilePhoto } from "./local-profile-photo";
 import { useSession } from "./session";
@@ -60,12 +60,7 @@ export function AccountProfile() {
   }
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      automaticallyAdjustKeyboardInsets
-      keyboardShouldPersistTaps="handled"
-    >
+    <Page title={provider ? "Business profile" : "Your profile"}>
       <View style={styles.hero}>
         <View style={styles.heroIcon} accessible={false}>
           <Ionicons
@@ -74,10 +69,7 @@ export function AccountProfile() {
             color={palette.primary}
           />
         </View>
-        <Text accessibilityRole="header" style={styles.title}>
-          {provider ? "Business profile" : "Your profile"}
-        </Text>
-        <Text style={styles.heroText}>{user?.email}</Text>
+        <Text style={styles.identityText}>{user?.email}</Text>
       </View>
       {query.isPending && <Loading label="Loading profile" />}
       {query.isError && (
@@ -107,7 +99,7 @@ export function AccountProfile() {
       <Action secondary pending={signingOut} onPress={() => void signOut()}>
         {signingOut ? "Signing out…" : "Sign out"}
       </Action>
-    </ScrollView>
+    </Page>
   );
 }
 
@@ -365,32 +357,30 @@ function ProfileEditor({
 }
 
 const styles = StyleSheet.create({
-  ...pageLayout,
-  sections: { gap: 18 },
-  hero: { backgroundColor: palette.text, borderRadius: 24, padding: 22, gap: 8 },
+  card: pageLayout.card,
+  sections: { gap: spacing.lg },
+  hero: { ...pageLayout.card, flexDirection: "row", alignItems: "center", gap: spacing.md },
   heroIcon: {
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: palette.amberWash,
+    backgroundColor: palette.accentWash,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 6,
   },
-  title: { color: palette.surface, fontFamily: "Inter_700Bold", fontSize: 30 },
-  heroText: {
-    color: palette.onDarkMuted,
-    fontFamily: "Inter_400Regular",
-    fontSize: 14,
-    lineHeight: 21,
+  identityText: { ...typography.control, flexShrink: 1, color: palette.textSecondary },
+  reviewHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  heading: { ...typography.section, flexShrink: 1, color: palette.text },
+  reviewNote: {
+    padding: spacing.md,
+    gap: spacing.xs,
+    borderRadius: radius.control,
+    backgroundColor: palette.warningWash,
   },
-  reviewHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
-  heading: { flexShrink: 1, color: palette.text, fontFamily: "Inter_700Bold", fontSize: 19 },
-  reviewNote: { padding: 14, gap: 5, borderRadius: 14, backgroundColor: palette.amberWash },
-  noteTitle: { color: palette.amberInk, fontFamily: "Inter_700Bold", fontSize: 14 },
-  body: { color: palette.muted, fontFamily: "Inter_400Regular", fontSize: 15, lineHeight: 22 },
-  detail: { gap: 4 },
-  detailLabel: { color: palette.text, fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  noteTitle: { ...typography.control, color: palette.warning },
+  body: { ...typography.body, color: palette.textSecondary },
+  detail: { gap: spacing.xs },
+  detailLabel: { ...typography.caption, color: palette.text },
   input: { backgroundColor: palette.white, borderColor: palette.inputBorder },
   photoPanel: { gap: 10 },
   photo: {

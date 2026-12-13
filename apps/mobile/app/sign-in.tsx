@@ -1,9 +1,10 @@
 import { emailSchema, loginSchema, registerSchema } from "@servicehub/shared/auth";
 import { useCallback, useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Choice, styles } from "../src/catalog-ui";
 import { Action, AuthScreen, Field, Message } from "../src/auth-ui";
 import { authRequest, useSession } from "../src/session";
+import { palette, spacing, typography } from "../src/theme";
 
 const screens = {
   login: ["Welcome back", "Sign in to your ServiceHub account.", "Sign in"],
@@ -123,7 +124,7 @@ export default function SignIn() {
             onChangeText={setPassword}
             autoCapitalize="none"
             secureTextEntry
-            showPasswordToggle={mode === "register"}
+            showPasswordToggle
             autoComplete={mode === "register" ? "new-password" : "current-password"}
             maxLength={128}
           />
@@ -140,21 +141,32 @@ export default function SignIn() {
             maxLength={128}
           />
         )}
+        {mode === "login" && (
+          <Pressable
+            accessibilityRole="link"
+            disabled={pending}
+            onPress={() => change("forgot-password")}
+            style={loginStyles.forgot}
+          >
+            <Text style={loginStyles.link}>Forgot password?</Text>
+          </Pressable>
+        )}
         {message && <Message>{message}</Message>}
         <Action pending={pending} onPress={() => void submit()}>
-          {pending ? "Please wait…" : label}
+          {pending ? "Please wait." : label}
         </Action>
-      </View>
-      <View style={{ gap: 8 }}>
         {mode === "login" ? (
-          <>
-            <Action secondary pending={pending} onPress={() => change("register")}>
-              Create an account
-            </Action>
-            <Action secondary pending={pending} onPress={() => change("forgot-password")}>
-              Forgot password?
-            </Action>
-          </>
+          <View style={loginStyles.registerRow}>
+            <Text style={loginStyles.prompt}>Don’t have an account?</Text>
+            <Pressable
+              accessibilityRole="link"
+              disabled={pending}
+              onPress={() => change("register")}
+              style={loginStyles.register}
+            >
+              <Text style={loginStyles.link}>Register</Text>
+            </Pressable>
+          </View>
         ) : (
           <Action secondary pending={pending} onPress={() => change("login")}>
             Back to sign in
@@ -164,3 +176,28 @@ export default function SignIn() {
     </AuthScreen>
   );
 }
+
+const loginStyles = StyleSheet.create({
+  forgot: {
+    alignSelf: "flex-end",
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: spacing.sm,
+    marginTop: -spacing.sm,
+  },
+  registerRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "center",
+    columnGap: spacing.xs,
+  },
+  register: { minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.sm },
+  prompt: {
+    ...typography.control,
+    color: palette.textSecondary,
+    textAlign: "center",
+    flexShrink: 1,
+  },
+  link: { ...typography.control, color: palette.primary, textDecorationLine: "underline" },
+});

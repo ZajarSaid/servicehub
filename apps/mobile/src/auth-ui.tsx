@@ -1,4 +1,6 @@
-import { pageLayout, palette } from "./theme";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { DottedBackground } from "./dotted-background";
+import { pageLayout, palette, radius, spacing, typography } from "./theme";
 import { useEffect, useState, type PropsWithChildren } from "react";
 import {
   Pressable,
@@ -16,31 +18,48 @@ export function AuthScreen({
   description,
   children,
   hero,
+  progress,
   error,
   onDismissError,
 }: PropsWithChildren<{
   title: string;
   description: string;
   hero?: React.ReactNode;
+  progress?: React.ReactNode;
   error?: { message: string } | null;
   onDismissError?: () => void;
 }>) {
   return (
     <SafeAreaView style={styles.safe}>
+      <DottedBackground />
       <ScrollView
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
       >
         <View style={styles.shell}>
-          <Text style={styles.brand}>ServiceHub</Text>
+          <View style={styles.brandRow}>
+            <View style={styles.brandMark}>
+              <Ionicons
+                name="shield-outline"
+                size={20}
+                color={palette.primary}
+                accessible={false}
+              />
+            </View>
+            <Text style={styles.brand}>ServiceHub</Text>
+          </View>
           {hero}
-          <View style={styles.intro}>
-            <Text accessibilityRole="header" style={styles.title}>
+          <View style={[styles.intro, Boolean(hero) && styles.centered]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, Boolean(hero) && styles.centerText]}
+            >
               {title}
             </Text>
-            <Text style={styles.body}>{description}</Text>
+            <Text style={[styles.body, Boolean(hero) && styles.centerText]}>{description}</Text>
           </View>
+          {progress}
           <View style={styles.authCard}>{children}</View>
         </View>
       </ScrollView>
@@ -71,7 +90,7 @@ function ErrorToast({ error, onDismiss }: { error: { message: string }; onDismis
           onPress={onDismiss}
           style={styles.toastClose}
         >
-          <Text style={styles.toastCloseText}>×</Text>
+          <Ionicons name="close" size={22} color={palette.errorInk} accessible={false} />
         </Pressable>
       </View>
     </SafeAreaView>
@@ -104,7 +123,7 @@ export function Field({
             focused && styles.focused,
             props.editable === false && styles.readonly,
           ]}
-          placeholderTextColor={palette.muted}
+          placeholderTextColor={palette.textSecondary}
           onFocus={(event) => {
             setFocused(true);
             onFocus?.(event);
@@ -123,7 +142,12 @@ export function Field({
             onPress={() => setVisible((previous) => !previous)}
             style={styles.passwordToggle}
           >
-            <Text style={styles.passwordToggleText}>{visible ? "Hide" : "Show"}</Text>
+            <Ionicons
+              name={visible ? "eye-off-outline" : "eye-outline"}
+              size={22}
+              color={palette.primary}
+              accessible={false}
+            />
           </Pressable>
         )}
       </View>
@@ -154,7 +178,9 @@ export function Action({
         styles.action,
         secondary && styles.secondary,
         danger && styles.danger,
-        (pressed || pending) && { opacity: 0.75 },
+        pressed && !secondary && !danger && styles.pressed,
+        pressed && (secondary || danger) && styles.pressedAlternate,
+        pending && styles.pending,
       ]}
     >
       <Text style={[styles.actionLabel, secondary && !danger && { color: palette.primary }]}>
@@ -184,71 +210,90 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FEF2F2",
-    borderColor: "#FCA5A5",
+    backgroundColor: palette.errorWash,
+    borderColor: palette.error,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
     elevation: 4,
   },
-  toastText: { flex: 1, padding: 12, color: "#991B1B", fontSize: 14, lineHeight: 21 },
+  toastText: {
+    flex: 1,
+    padding: spacing.md,
+    color: palette.errorInk,
+    fontSize: 14,
+    lineHeight: 21,
+  },
   toastClose: { minWidth: 48, minHeight: 48, justifyContent: "center", alignItems: "center" },
-  toastCloseText: { color: "#991B1B", fontSize: 24 },
   safe: { flex: 1, backgroundColor: palette.background },
   scroll: { flexGrow: 1, padding: 24, justifyContent: "center" },
   shell: { width: "100%", maxWidth: 480, alignSelf: "center", gap: 24 },
-  brand: { fontFamily: "Inter_700Bold", fontSize: 18, color: palette.primary },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  brandMark: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: palette.border,
+    backgroundColor: palette.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brand: { ...typography.section, color: palette.primary },
   authCard: pageLayout.card,
-  intro: { gap: 8 },
-  title: { fontFamily: "Inter_700Bold", fontSize: 32, letterSpacing: -0.8, color: palette.text },
-  body: { fontFamily: "Inter_400Regular", fontSize: 16, lineHeight: 24, color: palette.muted },
-  label: { fontFamily: "Inter_600SemiBold", fontSize: 14, color: palette.text },
+  intro: { gap: spacing.sm },
+  centered: { alignItems: "center" },
+  centerText: { textAlign: "center" },
+  title: { ...typography.title, letterSpacing: -0.5, color: palette.text },
+  body: { ...typography.body, color: palette.textSecondary },
+  label: { ...typography.control, color: palette.text },
   input: {
     minHeight: 52,
     paddingHorizontal: 14,
-    borderRadius: 12,
+    borderRadius: radius.control,
     borderWidth: 1,
     borderColor: palette.inputBorder,
-    backgroundColor: palette.surface,
+    backgroundColor: palette.white,
     color: palette.text,
-    fontSize: 16,
+    ...typography.body,
   },
   action: {
     minHeight: 52,
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing.md,
+    borderRadius: radius.control,
     backgroundColor: palette.primary,
     alignItems: "center",
     justifyContent: "center",
   },
+  pressed: { backgroundColor: palette.primaryDark },
+  pressedAlternate: { opacity: 0.85 },
+  pending: { opacity: 0.6 },
   multiline: { minHeight: 112, paddingVertical: 12, textAlignVertical: "top" },
   focused: { borderColor: palette.primary, borderWidth: 2, paddingHorizontal: 13 },
   readonly: { backgroundColor: palette.background },
-  danger: { backgroundColor: "#991B1B", borderColor: "#991B1B" },
-  passwordInput: { paddingEnd: 76 },
+  danger: { backgroundColor: palette.errorInk, borderColor: palette.errorInk },
+  passwordInput: { paddingEnd: 60 },
   passwordToggle: {
     position: "absolute",
     end: 4,
     top: 0,
     bottom: 0,
-    minWidth: 64,
+    minWidth: 48,
     alignItems: "center",
     justifyContent: "center",
   },
-  passwordToggleText: { color: palette.primary, fontFamily: "Inter_600SemiBold", fontSize: 14 },
   secondary: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.primary },
   actionLabel: {
     textAlign: "center",
     color: palette.white,
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 15,
+    ...typography.control,
   },
   feedback: {
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: palette.greenWash,
-    color: palette.primary,
+    padding: spacing.md,
+    borderRadius: radius.control,
+    backgroundColor: palette.successWash,
+    color: palette.success,
     fontSize: 14,
     lineHeight: 21,
   },
-  error: { backgroundColor: "#FEF2F2", color: "#991B1B" },
+  error: { backgroundColor: palette.errorWash, color: palette.errorInk },
 });

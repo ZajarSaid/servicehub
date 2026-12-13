@@ -1,10 +1,10 @@
-import { EmptyState, Loading } from "../../src/ui";
+import { Body, EmptyState, Loading, Page, TitledCard } from "../../src/ui";
 import { catalogPage } from "@servicehub/shared/catalog";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Text } from "react-native";
 import { Action, Message } from "../../src/auth-ui";
-import { CatalogCard, CatalogScreen, ServiceSummary, styles } from "../../src/catalog-ui";
+import { CatalogCard, ServiceSummary, styles } from "../../src/catalog-ui";
 import { serviceRequest } from "../../src/session";
 
 export default function Home() {
@@ -15,12 +15,11 @@ export default function Home() {
     retry: false,
   });
   return (
-    <CatalogScreen title="ServiceHub">
-      <CatalogCard>
-        <Text style={styles.name}>Find a service</Text>
-        <Text style={styles.meta}>Browse services from approved local providers.</Text>
+    <Page title="Home">
+      <TitledCard icon="search-outline" title="Find a service">
+        <Body>Browse services from approved local providers.</Body>
         <Action onPress={() => router.push("/explore")}>Explore services</Action>
-      </CatalogCard>
+      </TitledCard>
       {listings.isPending && <Loading label="Loading recent services" />}
       {listings.isError && (
         <>
@@ -49,6 +48,6 @@ export default function Home() {
           </Action>
         </CatalogCard>
       ))}
-    </CatalogScreen>
+    </Page>
   );
 }
