@@ -40,3 +40,7 @@ White on primary measures 8.92:1 and secondary text on canvas measures 8.37:1. M
 | Mobile sign-in and registration | Use the same brand treatment in a single keyboard-safe, scrollable column. Preserve registration roles, field requirements, password visibility and error recovery.                                                                              |
 
 The reference uses example data and controls. Apply its layout and component styling to actions and data the product already supports. Charts, payment claims, review scores, messages, social sign-in, onboarding Skip and public web registration require separate scope where absent.
+
+## Mobile customer and provider refinement
+
+Use [Customer&Provider-UI.png](docs/design/Customer%26Provider-UI.png) for the customer and provider dashboards and account overview. Keep real category names, booking states, approval restrictions, and existing routes. Do not introduce unsupported settings or notification capabilities merely to match the mockup. Use static, accessible, content-shaped skeletons for initial query loading, retain existing data during background refresh, and show explicit empty and retry states.

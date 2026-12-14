@@ -1,5 +1,11 @@
-import { Body, EmptyState, Loading } from "../../src/ui";
-import { catalogPage, serviceSchema, type Category } from "@servicehub/shared/catalog";
+import { Skeleton } from "../../src/skeleton";
+import { Body, EmptyState } from "../../src/ui";
+import {
+  catalogPage,
+  categorySchema,
+  serviceSchema,
+  type Category,
+} from "@servicehub/shared/catalog";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -16,10 +22,25 @@ import { serviceRequest } from "../../src/session";
 
 export default function Explore() {
   const router = useRouter();
-  const { serviceId } = useLocalSearchParams<{ serviceId?: string }>();
+  const { serviceId, category: initialCategory } = useLocalSearchParams<{
+    serviceId?: string;
+    category?: string;
+  }>();
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<Category>();
+  useFocusEffect(
+    useCallback(() => {
+      if (initialCategory !== undefined) {
+        const parsed = categorySchema.safeParse(initialCategory);
+        setCategory(parsed.success ? parsed.data : undefined);
+        setSearch("");
+        setInput("");
+        setPage(1);
+        router.setParams({ category: undefined });
+      }
+    }, [initialCategory, router]),
+  );
   const [page, setPage] = useState(1);
   const selected = typeof serviceId === "string" ? serviceId : undefined;
   const setSelected = (id: string) => router.setParams({ serviceId: id });
@@ -50,7 +71,7 @@ export default function Explore() {
         <Action secondary onPress={() => setSelected("")}>
           Back to results
         </Action>
-        {detail.isPending && <Loading label="Loading service" />}
+        {detail.isPending && <Skeleton label="Loading service" shape="detail" />}
         {detail.isError && (
           <>
             <Message error>{detail.error.message}</Message>
@@ -97,7 +118,7 @@ export default function Explore() {
           }}
         />
       </CatalogCard>
-      {catalog.isPending && <Loading label="Loading services" />}
+      {catalog.isPending && <Skeleton label="Loading services" shape="catalog" />}
       {catalog.isError && (
         <>
           <Message error>{catalog.error.message}</Message>
