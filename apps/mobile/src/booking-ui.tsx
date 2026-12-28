@@ -1,4 +1,5 @@
 import { Skeleton } from "./skeleton";
+import { WriteReview } from "./reviews";
 import { Body, EmptyState, StatusBadge } from "./ui";
 import {
   bookingListSchema,
@@ -241,6 +242,7 @@ function BookingCard({ row, provider }: { row: Booking; provider?: boolean }) {
       await Promise.all([
         cache.invalidateQueries({ queryKey: ["bookings"] }),
         cache.invalidateQueries({ queryKey: ["slots"] }),
+        cache.invalidateQueries({ queryKey: ["notifications"] }),
       ]);
       setPending(false);
     }
@@ -256,19 +258,25 @@ function BookingCard({ row, provider }: { row: Booking; provider?: boolean }) {
       </Text>
       <StatusBadge
         tone={
-          row.status === "HELD"
-            ? "attention"
-            : row.status === "CONFIRMED" || row.status === "COMPLETED"
-              ? "positive"
-              : "neutral"
+          row.status === "EXPIRED"
+            ? "expired"
+            : row.status === "HELD"
+              ? "attention"
+              : row.status === "CONFIRMED" || row.status === "COMPLETED"
+                ? "positive"
+                : "neutral"
         }
       >
         {statusLabel[row.status]}
       </StatusBadge>
       <Text style={styles.price}>TZS {money.format(row.priceTzs)}</Text>
+      {!provider &&
+        row.status === "COMPLETED" &&
+        (row.reviewed ? <Body>Review submitted</Body> : <WriteReview bookingId={row.id} />)}
       {Boolean(hold) && row.expiresAt && (
         <Text style={styles.meta}>
-          Confirm by {time.format(new Date(row.expiresAt))} to keep this time.
+          {provider ? "Customer must confirm by" : "Confirm by"}{" "}
+          {time.format(new Date(row.expiresAt))}.
         </Text>
       )}
       {error && <Message error>{error}</Message>}
@@ -281,6 +289,9 @@ function BookingCard({ row, provider }: { row: Booking; provider?: boolean }) {
         <Action pending={pending} onPress={() => void change("complete")}>
           Mark completed
         </Action>
+      )}
+      {provider && !future && row.status === "CONFIRMED" && (
+        <Text style={styles.meta}>Cancellation closed at the appointment start time.</Text>
       )}
       {future &&
         (hold || row.status === "CONFIRMED") &&
@@ -296,7 +307,7 @@ function BookingCard({ row, provider }: { row: Booking; provider?: boolean }) {
           </>
         ) : (
           <Action secondary pending={pending} onPress={() => setCancel(true)}>
-            Cancel booking
+            {provider ? "Cancel appointment" : "Cancel booking"}
           </Action>
         ))}
     </CatalogCard>

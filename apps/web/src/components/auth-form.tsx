@@ -122,6 +122,16 @@ export function AuthForm({ action }: { action: keyof typeof copy }) {
         signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) {
+        if (login) {
+          setError(
+            response.status === 401
+              ? "Check your email and password and make sure your account is activated."
+              : response.status === 429
+                ? "Too many requests. Try again later."
+                : "ServiceHub could not sign you in. Try again later.",
+          );
+          return;
+        }
         const body = await response.json().catch(() => null);
         throw new Error(body?.message ?? "ServiceHub could not complete the request. Try again.");
       }
@@ -133,7 +143,10 @@ export function AuthForm({ action }: { action: keyof typeof copy }) {
       setComplete(true);
     } catch (cause) {
       setError(
-        cause instanceof Error && cause.name !== "TimeoutError" && !(cause instanceof TypeError)
+        !login &&
+          cause instanceof Error &&
+          cause.name !== "TimeoutError" &&
+          !(cause instanceof TypeError)
           ? cause.message
           : "ServiceHub could not connect. Check your connection and try again.",
       );
@@ -146,7 +159,8 @@ export function AuthForm({ action }: { action: keyof typeof copy }) {
     <main className="grid min-h-dvh bg-surface md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       {error && (
         <div className="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-md items-center gap-2 rounded-xl border border-error-ink/30 bg-error-subtle p-2 pl-4 text-error-ink shadow-lg sm:left-auto sm:right-6 sm:top-6">
-          <p role="alert" className="min-w-0 flex-1 break-words text-sm">
+          <p role="alert" className="min-w-0 flex-1 wrap-anywhere text-sm leading-relaxed">
+            {login && <strong className="block">Couldn’t sign in</strong>}
             {error}
           </p>
           <button
@@ -169,14 +183,14 @@ export function AuthForm({ action }: { action: keyof typeof copy }) {
           className="pointer-events-none absolute -start-1/3 -bottom-1/4 -z-10 hidden h-2/5 w-[150%] rotate-12 rounded-[50%] bg-primary/15 md:block"
         />
         <div className="mx-auto w-full max-w-sm">
-          <p className="flex items-center gap-3 text-lg font-bold text-primary-dark">
+          <p className="flex flex-wrap items-center gap-3 text-lg font-bold text-primary-dark">
             <span className="grid size-10 place-items-center rounded-xl border border-primary/15 bg-card text-primary">
               <Shield aria-hidden size={20} />
             </span>
             ServiceHub
           </p>
           {login && (
-            <p className="mt-6 hidden max-w-xs text-3xl font-bold tracking-tight text-foreground md:block">
+            <p className="mt-6 hidden max-w-xs text-3xl font-bold tracking-tight wrap-anywhere text-foreground md:block">
               Manage the ServiceHub marketplace.
             </p>
           )}
@@ -184,7 +198,9 @@ export function AuthForm({ action }: { action: keyof typeof copy }) {
       </div>
       <section className="flex min-w-0 items-center justify-center px-4 py-6 sm:px-10 sm:py-10">
         <div className="w-full min-w-0 max-w-md rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-8">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight wrap-anywhere text-foreground">
+            {title}
+          </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
           <noscript>
             <p className="mt-4 text-sm text-muted-foreground">

@@ -2,7 +2,8 @@
 
 import {
   CalendarDays,
-  CreditCard,
+  BriefcaseBusiness,
+  Star,
   FileClock,
   LayoutDashboard,
   ListTree,
@@ -19,7 +20,8 @@ const sections = [
   ["Providers", "/admin/providers", ShieldCheck],
   ["Categories", "/admin/categories", ListTree],
   ["Bookings", "/admin/bookings", CalendarDays],
-  ["Payments", "/admin/payments", CreditCard],
+  ["Services", "/admin/services", BriefcaseBusiness],
+  ["Reviews", "/admin/reviews", Star],
   ["Reports", "/admin/reports", ChartNoAxesColumnIncreasing],
   ["Audit logs", "/admin/audit-logs", FileClock],
 ] as const;

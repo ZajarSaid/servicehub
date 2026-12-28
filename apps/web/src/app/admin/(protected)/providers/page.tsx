@@ -1,6 +1,6 @@
 import { profileStatusLabel } from "@servicehub/shared/profile";
 import Link from "next/link";
-import { ClipboardCheck } from "lucide-react";
+import { EmptyRecords } from "../management";
 import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/server/auth/admin";
 import { getDb } from "@/server/db";
@@ -79,12 +79,36 @@ export default async function ProvidersPage({
         </p>
       )}
       {!rows.length && (
-        <div className="rounded-2xl border border-border bg-card p-5 text-muted-foreground shadow-sm sm:p-8">
-          <ClipboardCheck aria-hidden size={24} className="mb-3 text-primary" />
-          {history
-            ? "No reviewed applications on this page."
-            : "No applications waiting for review."}
-        </div>
+        <EmptyRecords
+          title={
+            current > 1
+              ? "No applications on this page"
+              : history
+                ? "No reviewed applications yet"
+                : "No applications waiting for review"
+          }
+          description={
+            current > 1
+              ? "Check earlier pages for applications."
+              : history
+                ? "Approved and returned applications will appear here."
+                : "New submissions will appear here when providers apply."
+          }
+          href={
+            current > 1
+              ? "/admin/providers?view=" + (history ? "history" : "pending")
+              : history
+                ? "/admin/providers"
+                : "/admin/providers?view=history"
+          }
+          action={
+            current > 1
+              ? "Go to first page"
+              : history
+                ? "View pending applications"
+                : "View review history"
+          }
+        />
       )}
       {rows.slice(0, 20).map((row) => (
         <article

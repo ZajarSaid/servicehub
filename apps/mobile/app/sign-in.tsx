@@ -66,7 +66,18 @@ export default function SignIn() {
       }
     } catch (cause) {
       setError({
-        message: cause instanceof Error ? cause.message : "Couldn’t connect. Try again.",
+        message:
+          mode === "login"
+            ? cause instanceof Error &&
+              [
+                "Check your email and password and make sure your account is activated.",
+                "Too many requests. Try again later.",
+              ].includes(cause.message)
+              ? cause.message
+              : "Check your connection and try again."
+            : cause instanceof Error
+              ? cause.message
+              : "Couldn’t connect. Try again.",
       });
     } finally {
       setPending(false);
@@ -74,7 +85,12 @@ export default function SignIn() {
   }
 
   return (
-    <AuthScreen title={title} description={description} error={error} onDismissError={dismissError}>
+    <AuthScreen
+      title={title}
+      description={description}
+      error={error && mode === "login" ? { ...error, title: "Couldn’t sign in" } : error}
+      onDismissError={dismissError}
+    >
       <View style={{ gap: 16 }}>
         {mode === "register" && (
           <>

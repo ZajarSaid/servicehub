@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { authRequestSchema } from "../../packages/shared/src/auth";
+import { accountStatusInput, authRequestSchema } from "../../packages/shared/src/auth";
 import { hashPassword, verifyPassword } from "../../apps/web/src/server/auth/crypto";
+
+it("requires a bounded reason for access changes and never accepts a role change", () => {
+  const form = { userId: "sample", action: "deactivate", reason: "  Requested closure  " };
+  expect(accountStatusInput.parse({ ...form, role: "ADMIN" })).toEqual({
+    ...form,
+    reason: "Requested closure",
+  });
+  for (const reason of ["", "   ", "x".repeat(501)]) {
+    expect(accountStatusInput.safeParse({ ...form, reason }).success).toBe(false);
+  }
+  expect(accountStatusInput.safeParse({ ...form, action: "promote" }).success).toBe(false);
+});
 
 describe("Phase 3 account inputs", () => {
   const account = {

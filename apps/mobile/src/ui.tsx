@@ -53,7 +53,7 @@ export function StatusBadge({
   tone = "neutral",
 }: {
   children: string;
-  tone?: "neutral" | "attention" | "positive";
+  tone?: "neutral" | "attention" | "positive" | "expired";
 }) {
   return (
     <Text accessibilityLiveRegion="polite" style={[styles.badge, styles[tone]]}>
@@ -122,6 +122,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.control,
     ...typography.caption,
   },
+  expired: { backgroundColor: palette.background, color: palette.errorInk },
   neutral: { backgroundColor: palette.background, color: palette.textSecondary },
   positive: { backgroundColor: palette.successWash, color: palette.success },
   attention: { backgroundColor: palette.warningWash, color: palette.warning },

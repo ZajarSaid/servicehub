@@ -14,7 +14,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, StyleSheet, Text, View } from "react-native";
 import { Action, Field, Message } from "./auth-ui";
 import { getLocalProfilePhoto } from "./local-profile-photo";
 import { useSession } from "./session";
@@ -165,7 +165,21 @@ export function AccountProfile() {
         />
       )}
       {logoutError && <Message error>{logoutError}</Message>}
-      <Action secondary pending={signingOut} onPress={() => void signOut()}>
+      <Action
+        secondary
+        pending={signingOut}
+        onPress={() =>
+          Alert.alert(
+            "Sign out of ServiceHub?",
+            "You’ll need to sign in again to access your account.",
+            [
+              { text: "Stay signed in", style: "cancel" },
+              { text: "Sign out", style: "destructive", onPress: () => void signOut() },
+            ],
+            { cancelable: true },
+          )
+        }
+      >
         {signingOut ? "Signing out…" : "Sign out"}
       </Action>
     </Page>

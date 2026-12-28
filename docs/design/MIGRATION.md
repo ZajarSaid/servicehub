@@ -80,7 +80,12 @@ On mobile, map the same palette through `src/theme.ts` and update its existing n
 
 - The Webpack build, Android export, workspace type checks, 13 unit tests and all three mobile tests passed. Lint retained the existing PostCSS configuration warning. Formatting and diff checks passed.
 - All three web status treatments measured at least 6.77:1 against their fills and were present in production CSS. The provider review form retains both decision values, the existing filters and pagination.
-- Live provider decisions, service and availability edits, booking actions, profile persistence and on-device visual checks remain for release verification on test accounts and available devices.
+
+## Phase 6 verification
+
+- Edge verified admin sign-in and sign-out, the development host redirect, origin rejection, and sign-in reflow at 320, 768 and 1440 CSS pixels with normal and doubled root text size. The 320-pixel heading overflow is fixed.
+- A disposable PostgreSQL 18 instance with an East Africa time default exercised customer profile persistence, provider review and resubmission, approval with email disabled, service and availability edits, booking snapshots, competing holds, retries, expiry, cancellation, completion and history. These were isolated integration checks. Set `BOOKING_TEST_DATABASE_URL` to a disposable non-UTC PostgreSQL instance for the repeatable timestamp check in `npm run test:unit`.
+- Native device verification remains open for safe areas, large text, keyboard behavior, reduced motion and screen-reader navigation on Android and iOS. The Android export and component tests do not cover these checks.
 
 ## Verification and rollback
 

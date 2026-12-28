@@ -18,6 +18,7 @@ import {
   ServiceSummary,
 } from "../../src/catalog-ui";
 import { BookService } from "../../src/booking-ui";
+import { Reviews } from "../../src/reviews";
 import { serviceRequest } from "../../src/session";
 
 export default function Explore() {
@@ -84,6 +85,9 @@ export default function Explore() {
           <CatalogCard>
             <ServiceSummary service={detail.data} details />
             <BookService key={detail.data.id} serviceId={detail.data.id} />
+            {detail.data.providerId && (
+              <Reviews key={detail.data.providerId} providerId={detail.data.providerId} />
+            )}
           </CatalogCard>
         )}
       </CatalogScreen>

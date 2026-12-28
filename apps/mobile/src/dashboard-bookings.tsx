@@ -8,6 +8,8 @@ import { Skeleton } from "./skeleton";
 import { Action, Message } from "./auth-ui";
 import { Body } from "./ui";
 
+import { Text } from "react-native";
+import { palette } from "./theme";
 const date = new Intl.DateTimeFormat("en-TZ", {
   timeZone: bookingZone,
   dateStyle: "medium",
@@ -51,11 +53,14 @@ export function BookingPreview({ booking, onPress }: { booking: Booking; onPress
       icon="calendar-outline"
       title={booking.serviceName}
       subtitle={
-        status[booking.status] +
-        " · " +
-        date.format(new Date(booking.startsAt)) +
-        " · " +
-        booking.counterpart
+        <>
+          {booking.status === "EXPIRED" ? (
+            <Text style={{ color: palette.errorInk }}>Expired</Text>
+          ) : (
+            status[booking.status]
+          )}
+          {" · " + date.format(new Date(booking.startsAt)) + " · " + booking.counterpart}
+        </>
       }
       onPress={onPress}
     />

@@ -2,6 +2,7 @@
   "name": "@servicehub/web",
   "private": true,
   "scripts": {
+    "notifications": "node scripts/notifications.mjs",
     "dev": "next dev --webpack",
     "build": "next build",
     "start": "next start",

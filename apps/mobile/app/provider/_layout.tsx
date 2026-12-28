@@ -5,6 +5,7 @@ import { tabAppearance } from "../../src/theme";
 export default function ProviderTabs() {
   return (
     <Tabs screenOptions={{ ...tabAppearance, headerShown: false }}>
+      <Tabs.Screen name="notifications" options={{ href: null }} />
       <Tabs.Screen
         name="index"
         options={{

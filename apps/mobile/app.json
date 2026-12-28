@@ -4,8 +4,16 @@
     "slug": "servicehub",
     "scheme": "servicehub",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#6B3E2E"
+      }
+    },
     "plugins": [
       "expo-router",
+      "expo-notifications",
       "expo-secure-store",
       [
         "expo-image-picker",

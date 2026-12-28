@@ -13,6 +13,7 @@ import {
 } from "../../src/dashboard-bookings";
 import { serviceRequest, useSession } from "../../src/session";
 import { Skeleton } from "../../src/skeleton";
+import { Reviews } from "../../src/reviews";
 import { Action, Message } from "../../src/auth-ui";
 import { pageLayout, palette, typography } from "../../src/theme";
 
@@ -102,6 +103,12 @@ export default function Dashboard() {
       </View>
       <View style={styles.group}>
         <SectionTitle>Quick shortcuts</SectionTitle>
+        {approved && user && <Reviews providerId={user.id} />}
+        <MenuRow
+          icon="notifications-outline"
+          title="Notifications"
+          onPress={() => router.push("/provider/notifications")}
+        />
         <MenuRow icon="calendar-outline" title="My bookings" onPress={openBookings} />
         <MenuRow
           icon="layers-outline"

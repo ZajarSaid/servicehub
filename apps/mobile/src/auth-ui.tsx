@@ -26,7 +26,7 @@ export function AuthScreen({
   description: string;
   hero?: React.ReactNode;
   progress?: React.ReactNode;
-  error?: { message: string } | null;
+  error?: { title?: string; message: string } | null;
   onDismissError?: () => void;
 }>) {
   return (
@@ -68,7 +68,13 @@ export function AuthScreen({
   );
 }
 
-function ErrorToast({ error, onDismiss }: { error: { message: string }; onDismiss: () => void }) {
+function ErrorToast({
+  error,
+  onDismiss,
+}: {
+  error: { title?: string; message: string };
+  onDismiss: () => void;
+}) {
   useEffect(() => {
     const timer = setTimeout(onDismiss, 5000);
     return () => clearTimeout(timer);
@@ -77,11 +83,24 @@ function ErrorToast({ error, onDismiss }: { error: { message: string }; onDismis
   return (
     <SafeAreaView edges={["top"]} pointerEvents="box-none" style={styles.toastLayer}>
       <View style={styles.toast}>
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: palette.errorWash, borderRadius: radius.control },
+          ]}
+        />
         <Text
           accessibilityRole="alert"
           accessibilityLiveRegion="assertive"
           style={styles.toastText}
         >
+          {error.title && (
+            <Text style={typography.control}>
+              {error.title}
+              {"\n"}
+            </Text>
+          )}
           {error.message}
         </Text>
         <Pressable
@@ -210,7 +229,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: palette.errorWash,
+    backgroundColor: palette.white,
     borderColor: palette.error,
     borderWidth: 1,
     borderRadius: radius.control,

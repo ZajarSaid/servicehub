@@ -38,7 +38,7 @@ export function MenuRow({
 }: {
   icon: Icon;
   title: string;
-  subtitle?: string;
+  subtitle?: React.ReactNode;
   onPress: () => void;
   compact?: boolean;
 }) {

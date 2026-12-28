@@ -14,6 +14,9 @@ export function getDb(): PrismaClient {
     throw new Error("Set DATABASE_URL before opening a ServiceHub database connection.");
   }
 
-  globalDb.serviceHubDb = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  // Prisma's date parameters must be interpreted as UTC even on a local-time server.
+  globalDb.serviceHubDb = new PrismaClient({
+    adapter: new PrismaPg({ connectionString, options: "-c timezone=UTC" }),
+  });
   return globalDb.serviceHubDb;
 }

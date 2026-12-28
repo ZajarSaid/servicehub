@@ -34,13 +34,15 @@ model User {
   providerReviews ProviderProfile[]      @relation("ProviderReviewer")
   bookings        Booking[]
   bookingEvents   BookingStatusHistory[]
+  notifications   Notification[]
 }
 
 model Session {
-  tokenHash String   @id
+  device    DeviceToken?
+  tokenHash String       @id
   userId    String
   expiresAt DateTime
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
@@ -157,6 +159,8 @@ model Booking {
   expiresAt       DateTime?              @db.Timestamptz(3)
   status          BookingStatus          @default(HELD)
   history         BookingStatusHistory[]
+  review          Review?
+  notifications   Notification[]
   createdAt       DateTime               @default(now())
 
   @@unique([customerId, requestId])
@@ -175,4 +179,51 @@ model BookingStatusHistory {
   createdAt DateTime      @default(now())
 
   @@index([bookingId, createdAt])
+}
+
+model Notification {
+  deliveries  Delivery[]
+  queued      Boolean    @default(false)
+  id          String     @id @default(cuid())
+  recipientId String
+  recipient   User       @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  bookingId   String
+  booking     Booking    @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  kind        String
+  availableAt DateTime   @default(now()) @db.Timestamptz(3)
+  read        Boolean    @default(false)
+
+  @@unique([recipientId, bookingId, kind])
+  @@index([recipientId, availableAt, id])
+  @@index([queued, availableAt])
+}
+
+model Review {
+  bookingId String   @id
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  stars     Int
+  comment   String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+}
+
+model DeviceToken {
+  id          String     @id @default(cuid())
+  token       String     @unique
+  sessionHash String     @unique
+  session     Session    @relation(fields: [sessionHash], references: [tokenHash], onDelete: Cascade)
+  deliveries  Delivery[]
+}
+
+model Delivery {
+  id             String       @id @default(uuid())
+  notificationId String
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  deviceId       String?
+  device         DeviceToken? @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  attempts       Int          @default(0)
+  ticket         String?
+  state          String       @default("pending")
+  nextAt         DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([state, nextAt])
 }
