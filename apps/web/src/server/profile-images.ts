@@ -13,13 +13,16 @@ function config() {
   return { cloud, key, secret };
 }
 
-async function cloudinary(action: "upload" | "destroy", publicId: string, file?: string) {
+async function cloudinary(publicId: string, upload?: { file: string; folder: string }) {
+  const action = upload ? "upload" : "destroy";
   const { cloud, key, secret } = config();
   const signed = new URLSearchParams({
     public_id: publicId,
     timestamp: String(Math.floor(Date.now() / 1000)),
   });
-  if (action === "destroy") signed.set("invalidate", "true");
+  if (!upload) signed.set("invalidate", "true");
+  else if (process.env.CLOUDINARY_FOLDER_MODE !== "fixed")
+    signed.set("asset_folder", upload.folder);
   signed.sort();
   const body = new FormData();
   for (const [name, value] of signed) body.append(name, value);
@@ -30,7 +33,7 @@ async function cloudinary(action: "upload" | "destroy", publicId: string, file?:
       .update(Array.from(signed, ([name, value]) => name + "=" + value).join("&") + secret)
       .digest("hex"),
   );
-  if (file) body.append("file", file);
+  if (upload) body.append("file", upload.file);
   const response = await fetch("https://api.cloudinary.com/v1_1/" + cloud + "/image/" + action, {
     method: "POST",
     body,
@@ -56,15 +59,19 @@ export async function uploadProfileImage(
   ) {
     throw new ProfileImageError("Choose a JPG photo under 2 MB.");
   }
-  const folder =
+  const folder = (
     collection === "services"
       ? process.env.CLOUDINARY_SERVICE_FOLDER || "servicehub/services"
-      : process.env.CLOUDINARY_FOLDER || "servicehub/profiles";
-  if (!/^[a-zA-Z0-9_/-]+$/.test(folder))
+      : process.env.CLOUDINARY_FOLDER || "servicehub/profiles"
+  ).replace(/\/+$/, "");
+  if (!/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(folder))
     throw new ProfileImageError("Photo uploads are unavailable.");
-  const imagePublicId = folder.replace(/\/+$/, "") + "/" + randomUUID();
+  const imagePublicId = folder + "/" + randomUUID();
   try {
-    const result = await cloudinary("upload", imagePublicId, "data:image/jpeg;base64," + image);
+    const result = await cloudinary(imagePublicId, {
+      file: "data:image/jpeg;base64," + image,
+      folder,
+    });
     const imageUrl = typeof result.secure_url === "string" ? URL.parse(result.secure_url) : null;
     if (!imageUrl || imageUrl.protocol !== "https:" || result.public_id !== imagePublicId) {
       throw new ProfileImageError("The photo could not be saved. Please try again.");
@@ -84,7 +91,7 @@ export async function uploadProfileImage(
 export async function removeProfileImage(publicId?: string | null) {
   if (!publicId) return;
   try {
-    await cloudinary("destroy", publicId);
+    await cloudinary(publicId);
   } catch {
     console.warn("ServiceHub could not clean up an unused profile photo.");
   }

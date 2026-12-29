@@ -92,6 +92,8 @@ Sign in as a customer to see recent services on **Home**. Use **Explore** to sea
 
 Each listing can have one optional cover photo. It uses the Cloudinary credentials configured for Phase 4. Set `CLOUDINARY_SERVICE_FOLDER` to override the default `servicehub/services` folder.
 
+New uploads use Cloudinary dynamic folders by default. Profile photos use `CLOUDINARY_FOLDER` (default `servicehub/profiles`). Both upload types retain the folder prefix in their public IDs. For a legacy fixed-folder environment set `CLOUDINARY_FOLDER_MODE=fixed`. Changing these settings does not move existing images.
+
 
 ## Phase 6 bookings
 
