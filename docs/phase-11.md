@@ -2,6 +2,26 @@
 
 **Status — local preparation only.** No deployment, remote migration, paid build, store submission or outbound delivery is authorized. Payments and webhooks remain deferred. Booking confirmation still uses the existing hold workflow.
 
+## Vercel project settings
+
+Import the GitHub repository as one Next.js project for the admin site, account pages and API. Use `main` for production. Follow [Vercel's monorepo setup](https://vercel.com/docs/monorepos).
+
+| Setting                                                    | Value                                                                                                                                                                 |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Root Directory                                             | `apps/web`                                                                                                                                                            |
+| Include files outside the root directory in the Build Step | Enabled for `packages/shared`, the root lockfile and TypeScript config                                                                                                |
+| Framework Preset                                           | Next.js                                                                                                                                                               |
+| Node.js                                                    | 24.x                                                                                                                                                                  |
+| Install Command                                            | From the repository root, `npm ci --workspace=@servicehub/web --include-workspace-root --include=dev`. Leave automatic npm installation enabled unless overriding it. |
+| Build Command                                              | `npm run build` in the web workspace                                                                                                                                  |
+| Output Directory                                           | Next.js default                                                                                                                                                       |
+
+The web build generates Prisma Client before compiling Next.js. Do not override it with bare `next build`. Generation does not apply migrations. Check the selected database and apply reviewed migrations separately before serving traffic.
+
+Use Production scope for production secrets. Give Preview its own isolated database and test integrations or leave it unconfigured. Never copy a development environment file wholesale. Set `APP_ORIGIN` to the exact stable HTTPS origin without a trailing slash. If Vercel assigns a different domain, correct the origin and redeploy before testing sign-in or email links. Start with `NOTIFICATION_DELIVERY=disabled` and keep the local worker separate until the scheduled delivery cutover.
+
+For the first smoke test, request `/api/v1/health`, then check `/admin` while signed out and verify `/api/v1/services` against the intended database. A successful health response alone does not verify PostgreSQL.
+
 ## Decisions before release
 
 | Decision     | Required input                                                                                                                                      |
