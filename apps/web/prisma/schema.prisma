@@ -35,6 +35,29 @@ model User {
   bookings        Booking[]
   bookingEvents   BookingStatusHistory[]
   notifications   Notification[]
+  adminActions    AdminAudit[] @relation("AdminActor")
+  accountHistory  AdminAudit[] @relation("AdminTarget")
+}
+
+enum AdminAction {
+  DEACTIVATED
+  REACTIVATED
+  APPROVED
+  REJECTED
+}
+
+model AdminAudit {
+  id             String      @id @default(uuid())
+  action         AdminAction
+  actorId        String?
+  actor          User?       @relation("AdminActor", fields: [actorId], references: [id], onDelete: Restrict)
+  targetId       String
+  target         User        @relation("AdminTarget", fields: [targetId], references: [id], onDelete: Restrict)
+  reason         String?
+  profileVersion Int?
+  createdAt      DateTime    @default(now())
+
+  @@index([createdAt, id])
 }
 
 model Session {

@@ -1,7 +1,8 @@
 import { expect, it, vi } from "vitest";
 import { Client } from "pg";
 import { randomBytes, createHash } from "node:crypto";
-import { runOnce } from "../../apps/web/scripts/notifications.mjs";
+import { runOnce, deliveryStatus } from "../../apps/web/scripts/notifications.mjs";
+import { POST as cron } from "../../apps/web/src/app/api/cron/notifications/route";
 import { PATCH as change, GET as bookings } from "../../apps/web/src/app/api/v1/bookings/route";
 import { POST as review } from "../../apps/web/src/app/api/v1/bookings/[id]/review/route";
 import { GET as reviews } from "../../apps/web/src/app/api/v1/providers/[id]/reviews/route";
@@ -74,7 +75,20 @@ INSERT INTO "Booking"(id,"customerId","providerId","serviceId","requestId","serv
         )
       ).rows[0].count,
     ).toBe("2");
-    await runOnce(db);
+    const secret = randomBytes(32).toString("hex");
+    vi.stubEnv("CRON_SECRET", secret);
+    vi.stubEnv("NOTIFICATION_DELIVERY", "enabled");
+    const invoke = (mode: string) =>
+      cron(
+        new Request("https://example.invalid/api/cron/notifications", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + secret, "X-Notification-Mode": mode },
+        }),
+      );
+    expect((await invoke("check")).status).toBe(200);
+    expect(send).not.toHaveBeenCalled();
+    const overlapping = await Promise.all([invoke("run"), invoke("run")]);
+    expect(overlapping.map((r) => r.status)).toEqual([200, 200]);
     await runOnce(db);
     expect(send).toHaveBeenCalledTimes(3);
     await db.query(`UPDATE "Delivery" SET "nextAt"=now() WHERE ticket IS NOT NULL`);
@@ -101,6 +115,11 @@ INSERT INTO "Booking"(id,"customerId","providerId","serviceId","requestId","serv
     expect((await act("a", "complete", "provider")).status).toBe(200);
     send.mockResolvedValueOnce(new Response(null, { status: 503 }));
     await runOnce(db);
+    expect(await deliveryStatus(db)).toMatchObject({
+      attemptedPending: 1,
+      failedEmail: 0,
+      failedPush: 0,
+    });
     expect(
       (await db.query(`SELECT count(*) FROM "Delivery" WHERE state='pending'`)).rows[0].count,
     ).toBe("1");

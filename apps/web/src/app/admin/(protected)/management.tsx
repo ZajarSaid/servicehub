@@ -186,6 +186,12 @@ export function Pages({
             href={path}
             action="Clear filters"
           />
+        ) : filters.view === "actions" ? (
+          <EmptyRecords
+            icon={FileClock}
+            title="No admin actions yet"
+            description="Account access changes and provider reviews will appear here."
+          />
         ) : filters.view === "providers" ? (
           <EmptyRecords
             icon={FileClock}

@@ -9,6 +9,7 @@
     "node": "^22.13.0 || ^24.3.0 || >=26.0.0"
   },
   "scripts": {
+    "release:check": "node --experimental-strip-types scripts/check-release.mts",
     "dev:web": "npm run dev -w @servicehub/web",
     "dev:mobile": "npm run start -w @servicehub/mobile",
     "lint": "eslint .",

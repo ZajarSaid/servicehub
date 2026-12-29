@@ -125,6 +125,10 @@ INSERT INTO "Review"("bookingId",stars,comment) VALUES('booking',5,'Verified fee
     await expect(page.getByText(/No matching records/)).toBeVisible();
     await page.goto("/admin/audit-logs?view=providers");
     await expect(page.getByText(/Approved · Test Business/)).toBeVisible();
+    await page.getByRole("link", { name: "Admin actions" }).click();
+    await expect(page.getByText("Testing session revocation")).toBeVisible();
+    await expect(page.getByText("Access restored")).toBeVisible();
+    await expect(page.locator("article")).toHaveCount(2);
   } finally {
     await db.end();
   }

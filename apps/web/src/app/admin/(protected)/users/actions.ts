@@ -49,6 +49,14 @@ export async function changeAccess(_previous: Result, form: FormData): Promise<R
         data: { deactivatedAt: deactivate ? new Date() : null },
       });
       await tx.session.deleteMany({ where: { userId } });
+      await tx.adminAudit.create({
+        data: {
+          actorId: admin.id,
+          targetId: userId,
+          action: deactivate ? "DEACTIVATED" : "REACTIVATED",
+          reason: input.data.reason,
+        },
+      });
       return "saved";
     });
     if (result === "protected")
