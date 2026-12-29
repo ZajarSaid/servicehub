@@ -7,9 +7,17 @@ const introKey = "servicehub.intro.v1";
 const sessionKey = "servicehub.session.v1";
 
 export async function bookingRequest(
-  path: "/bookings" | "/availability",
+  path:
+    | "/bookings"
+    | "/availability"
+    | "/notifications"
+    | `/notifications/${string}`
+    | `/bookings/${string}/review`
+    | `/providers/${string}/reviews`
+    | "/device-tokens"
+    | `/device-tokens/${string}`,
   options: {
-    method?: "POST" | "PATCH" | "PUT";
+    method?: "POST" | "PATCH" | "PUT" | "DELETE";
     query?: Record<string, string>;
     body?: object;
   } = {},

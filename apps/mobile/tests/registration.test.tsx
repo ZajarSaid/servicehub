@@ -1,15 +1,21 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { palette } from "../src/theme";
 import SignIn from "../app/sign-in";
 import { authRequest } from "../src/session";
 
+const mockLogin = jest.fn().mockRejectedValue(new Error("private details"));
+
 jest.mock("../src/session", () => ({
   authRequest: jest.fn(),
-  useSession: () => ({ login: jest.fn() }),
+  useSession: () => ({ login: mockLogin }),
 }));
 
 test("registration lets users reveal each password independently and requires a match", async () => {
   await render(<SignIn />);
-  await fireEvent.press(screen.getByRole("button", { name: "Create an account" }));
+  await fireEvent.press(screen.getByRole("link", { name: "Forgot password?" }));
+  expect(screen.getByRole("header", { name: "Reset your password" })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Back to sign in" }));
+  await fireEvent.press(screen.getByRole("link", { name: "Register" }));
 
   const customer = () => screen.getByRole("button", { name: "Customer", selected: true });
   expect(customer()).toBeOnTheScreen();
@@ -49,3 +55,26 @@ test("registration lets users reveal each password independently and requires a 
     role: "CUSTOMER",
   });
 }, 30_000);
+
+test("login shows a dismissible safe error", async () => {
+  await render(<SignIn />);
+  await fireEvent.changeText(screen.getByLabelText("Email address"), "user@example.com");
+  await fireEvent.changeText(screen.getByLabelText("Password"), "ExamplePassword123!");
+  await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+  expect(screen.getByRole("alert")).toHaveTextContent(/Couldn’t sign in.*Check your connection/);
+  await fireEvent.press(screen.getByLabelText("Dismiss error"));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("login shows the complete credential guidance with readable error ink", async () => {
+  const message = "Check your email and password and make sure your account is activated.";
+  mockLogin.mockRejectedValueOnce(new Error(message));
+  await render(<SignIn />);
+  await fireEvent.changeText(screen.getByLabelText("Email address"), "user@example.com");
+  await fireEvent.changeText(screen.getByLabelText("Password"), "ExamplePassword123!");
+  await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent("Couldn’t sign in\n" + message);
+  expect(alert).toHaveStyle({ color: palette.errorInk });
+  expect(alert.props.numberOfLines).toBeUndefined();
+});

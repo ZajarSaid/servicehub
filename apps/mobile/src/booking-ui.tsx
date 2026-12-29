@@ -1,4 +1,6 @@
-import { Body, EmptyState, Loading, StatusBadge } from "./ui";
+import { Skeleton } from "./skeleton";
+import { WriteReview } from "./reviews";
+import { Body, EmptyState, StatusBadge } from "./ui";
 import {
   bookingListSchema,
   bookingSchema,
@@ -129,7 +131,7 @@ export function BookService({ serviceId }: { serviceId: string }) {
       <Text accessibilityLiveRegion="polite" style={styles.name}>
         {dateLabel.format(new Date(date + "T00:00:00+03:00"))}
       </Text>
-      {slots.isPending && <Loading label="Loading available times" />}
+      {slots.isPending && <Skeleton label="Loading available times" shape="slots" />}
       {slots.isError && (
         <>
           <Message error>{message(slots.error)}</Message>
@@ -197,7 +199,7 @@ export function BookingList({
   return (
     <CatalogScreen title={provider ? "Appointments" : "Bookings"}>
       {onSchedule && <Action onPress={onSchedule}>Manage availability</Action>}
-      {query.isPending && <Loading label="Loading bookings" />}
+      {query.isPending && <Skeleton label="Loading bookings" shape="booking" />}
       {query.isError && (
         <>
           <Message error>{message(query.error)}</Message>
@@ -240,6 +242,7 @@ function BookingCard({ row, provider }: { row: Booking; provider?: boolean }) {
       await Promise.all([
         cache.invalidateQueries({ queryKey: ["bookings"] }),
         cache.invalidateQueries({ queryKey: ["slots"] }),
+        cache.invalidateQueries({ queryKey: ["notifications"] }),
       ]);
       setPending(false);
     }
@@ -255,19 +258,25 @@ function BookingCard({ row, provider }: { row: Booking; provider?: boolean }) {
       </Text>
       <StatusBadge
         tone={
-          row.status === "HELD"
-            ? "attention"
-            : row.status === "CONFIRMED" || row.status === "COMPLETED"
-              ? "positive"
-              : "neutral"
+          row.status === "EXPIRED"
+            ? "expired"
+            : row.status === "HELD"
+              ? "attention"
+              : row.status === "CONFIRMED" || row.status === "COMPLETED"
+                ? "positive"
+                : "neutral"
         }
       >
         {statusLabel[row.status]}
       </StatusBadge>
       <Text style={styles.price}>TZS {money.format(row.priceTzs)}</Text>
+      {!provider &&
+        row.status === "COMPLETED" &&
+        (row.reviewed ? <Body>Review submitted</Body> : <WriteReview bookingId={row.id} />)}
       {Boolean(hold) && row.expiresAt && (
         <Text style={styles.meta}>
-          Confirm by {time.format(new Date(row.expiresAt))} to keep this time.
+          {provider ? "Customer must confirm by" : "Confirm by"}{" "}
+          {time.format(new Date(row.expiresAt))}.
         </Text>
       )}
       {error && <Message error>{error}</Message>}
@@ -280,6 +289,9 @@ function BookingCard({ row, provider }: { row: Booking; provider?: boolean }) {
         <Action pending={pending} onPress={() => void change("complete")}>
           Mark completed
         </Action>
+      )}
+      {provider && !future && row.status === "CONFIRMED" && (
+        <Text style={styles.meta}>Cancellation closed at the appointment start time.</Text>
       )}
       {future &&
         (hold || row.status === "CONFIRMED") &&
@@ -295,7 +307,7 @@ function BookingCard({ row, provider }: { row: Booking; provider?: boolean }) {
           </>
         ) : (
           <Action secondary pending={pending} onPress={() => setCancel(true)}>
-            Cancel booking
+            {provider ? "Cancel appointment" : "Cancel booking"}
           </Action>
         ))}
     </CatalogCard>

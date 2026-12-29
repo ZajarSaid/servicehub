@@ -27,19 +27,27 @@ export function ConnectionCheck() {
   }
 
   return (
-    <section className="rounded-2xl bg-card p-6 shadow-sm ring-1 ring-slate-950/5">
-      <span className="grid size-11 place-items-center rounded-xl bg-amber-100 text-amber-900">
+    <section className="flex min-w-0 flex-col items-start rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+      <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
         <Activity aria-hidden size={22} />
       </span>
       <h2 className="mt-4 text-lg font-semibold tracking-tight">API connection</h2>
       <p className="mb-5 mt-1 text-sm leading-relaxed text-muted-foreground">
         Check whether the admin panel can reach the shared API.
       </p>
-      <Button className="admin-action gap-2" disabled={pending} onClick={checkConnection}>
+      <Button
+        className="admin-action mt-auto gap-2"
+        disabled={pending}
+        aria-busy={pending}
+        onClick={checkConnection}
+      >
         {pending && <LoaderCircle aria-hidden size={16} className="motion-safe:animate-spin" />}
         {pending ? "Checking connection…" : "Check connection"}
       </Button>
-      <p role="status" className="text-sm text-muted-foreground not-empty:mt-3">
+      <p
+        role="status"
+        className="max-w-full break-words text-sm text-muted-foreground not-empty:mt-3"
+      >
         {message}
       </p>
     </section>

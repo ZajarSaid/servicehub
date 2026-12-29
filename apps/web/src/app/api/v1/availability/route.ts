@@ -5,6 +5,8 @@ import { emptySchedule, lockProvider } from "@/server/booking";
 import { getDb } from "@/server/db";
 import { readBoundedJson } from "@/server/read-bounded-json";
 
+const privateResponse = { headers: { "Cache-Control": "no-store" } };
+
 async function handle(request: Request) {
   try {
     const user = await readSession(
@@ -20,7 +22,7 @@ async function handle(request: Request) {
           approved: profile?.status === "APPROVED",
           schedule: profile?.availability ?? emptySchedule,
         },
-        { headers: { "Cache-Control": "no-store" } },
+        privateResponse,
       );
     }
     const schedule = availabilitySchema.safeParse(await readBoundedJson(request));
@@ -38,7 +40,7 @@ async function handle(request: Request) {
         { message: "Business approval is required to set availability." },
         { status: 403 },
       );
-    return Response.json({ approved: true, schedule: schedule.data });
+    return Response.json({ approved: true, schedule: schedule.data }, privateResponse);
   } catch {
     return Response.json(
       { message: "Could not update or load availability. Try again." },

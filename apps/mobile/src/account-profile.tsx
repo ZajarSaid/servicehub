@@ -1,6 +1,6 @@
-import { Loading, StatusBadge } from "./ui";
+import { Page, StatusBadge } from "./ui";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { pageLayout, palette } from "./theme";
+import { pageLayout, palette, radius, spacing, typography } from "./theme";
 import {
   customerProfileInput,
   customerProfileSchema,
@@ -12,12 +12,14 @@ import {
 } from "@servicehub/shared/profile";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, StyleSheet, Text, View } from "react-native";
 import { Action, Field, Message } from "./auth-ui";
-import { getLocalProfilePhoto, saveLocalProfilePhoto } from "./local-profile-photo";
+import { getLocalProfilePhoto } from "./local-profile-photo";
 import { useSession } from "./session";
+import { Skeleton } from "./skeleton";
+import { MenuRow, WarmHero } from "./dashboard-ui";
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Try again.";
@@ -25,6 +27,8 @@ function errorText(error: unknown) {
 
 export function AccountProfile() {
   const { user, profileRequest, logout } = useSession();
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
   const queryClient = useQueryClient();
   const userId = user?.id;
   const provider = user?.role === "PROVIDER";
@@ -60,26 +64,25 @@ export function AccountProfile() {
   }
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      automaticallyAdjustKeyboardInsets
-      keyboardShouldPersistTaps="handled"
-    >
-      <View style={styles.hero}>
-        <View style={styles.heroIcon} accessible={false}>
-          <Ionicons
-            name={provider ? "storefront-outline" : "person-outline"}
-            size={24}
-            color={palette.primary}
-          />
-        </View>
-        <Text accessibilityRole="header" style={styles.title}>
-          {provider ? "Business profile" : "Your profile"}
-        </Text>
-        <Text style={styles.heroText}>{user?.email}</Text>
-      </View>
-      {query.isPending && <Loading label="Loading profile" />}
+    <Page title={provider ? "Business profile" : "Your profile"}>
+      {query.isPending && <Skeleton label="Loading profile" shape="profile" />}
+      {query.data && (
+        <WarmHero>
+          <View style={styles.hero}>
+            <ProfileAvatar userId={userId!} imageUrl={query.data.imageUrl} provider={provider} />
+            <Text accessibilityRole="header" style={styles.identityText}>
+              {"name" in query.data ? query.data.name : query.data.businessName || user?.name}
+            </Text>
+            <Text style={styles.body}>{user?.email}</Text>
+            <StatusBadge>{provider ? "Service provider" : "Customer"}</StatusBadge>
+            {"status" in query.data && (
+              <StatusBadge tone={query.data.status === "APPROVED" ? "positive" : "attention"}>
+                {profileStatusLabel[query.data.status]}
+              </StatusBadge>
+            )}
+          </View>
+        </WarmHero>
+      )}
       {query.isError && (
         <View style={styles.card}>
           <Message error>{errorText(query.error)}</Message>
@@ -88,7 +91,64 @@ export function AccountProfile() {
           </Action>
         </View>
       )}
-      {query.data && userId && (
+      {query.data && (
+        <>
+          <Action onPress={() => setEditing((value) => !value)}>
+            {editing
+              ? "Back to profile"
+              : "status" in query.data && ["PENDING", "APPROVED"].includes(query.data.status)
+                ? "View business details"
+                : "Edit profile"}
+          </Action>
+          {!editing && "status" in query.data && query.data.reviewReason && (
+            <View style={styles.reviewNote}>
+              <Text style={styles.noteTitle}>Admin feedback</Text>
+              <Text style={styles.body}>{query.data.reviewReason}</Text>
+            </View>
+          )}
+          {!editing && (
+            <View style={{ gap: spacing.sm }}>
+              <MenuRow
+                icon={provider ? "briefcase-outline" : "person-outline"}
+                title={provider ? "Business information" : "Personal information"}
+                subtitle="View and manage your details"
+                onPress={() => setEditing(true)}
+              />
+              {provider && (
+                <MenuRow
+                  icon="layers-outline"
+                  title="Manage services"
+                  subtitle="View your service listings"
+                  onPress={() => router.push("/provider/services")}
+                />
+              )}
+              <MenuRow
+                icon="calendar-outline"
+                title="My bookings"
+                subtitle="View and manage appointments"
+                onPress={() => router.push(provider ? "/provider/appointments" : "/bookings")}
+              />
+              {!provider && (
+                <MenuRow
+                  icon="notifications-outline"
+                  title="Notifications"
+                  subtitle="View notifications"
+                  onPress={() => router.push("/notifications")}
+                />
+              )}
+              {provider && (
+                <MenuRow
+                  icon="wallet-outline"
+                  title="Earnings"
+                  subtitle="View earnings information"
+                  onPress={() => router.push("/provider/earnings")}
+                />
+              )}
+            </View>
+          )}
+        </>
+      )}
+      {query.data && userId && editing && (
         <ProfileEditor
           key={userId}
           userId={userId}
@@ -98,16 +158,60 @@ export function AccountProfile() {
             const next = provider
               ? providerProfileSchema.parse(raw)
               : customerProfileSchema.parse(raw);
+            await queryClient.cancelQueries({ queryKey: key });
             queryClient.setQueryData(key, next);
             return next;
           }}
         />
       )}
       {logoutError && <Message error>{logoutError}</Message>}
-      <Action secondary pending={signingOut} onPress={() => void signOut()}>
+      <Action
+        secondary
+        pending={signingOut}
+        onPress={() =>
+          Alert.alert(
+            "Sign out of ServiceHub?",
+            "You’ll need to sign in again to access your account.",
+            [
+              { text: "Stay signed in", style: "cancel" },
+              { text: "Sign out", style: "destructive", onPress: () => void signOut() },
+            ],
+            { cancelable: true },
+          )
+        }
+      >
         {signingOut ? "Signing out…" : "Sign out"}
       </Action>
-    </ScrollView>
+    </Page>
+  );
+}
+
+function ProfileAvatar({
+  userId,
+  imageUrl,
+  provider,
+}: {
+  userId: string;
+  imageUrl: string | null;
+  provider: boolean;
+}) {
+  const localPhoto = useQuery({
+    queryKey: ["local-profile-photo", userId],
+    queryFn: () => getLocalProfilePhoto(userId),
+    staleTime: Infinity,
+    enabled: !imageUrl,
+  });
+  const uri = imageUrl ?? localPhoto.data;
+  return uri ? (
+    <Image source={{ uri }} style={styles.avatar} accessibilityLabel="Profile photo" />
+  ) : (
+    <View style={styles.heroIcon}>
+      <Ionicons
+        name={provider ? "storefront-outline" : "person-outline"}
+        size={48}
+        color={palette.primary}
+      />
+    </View>
   );
 }
 
@@ -135,14 +239,13 @@ function ProfileEditor({
   const [message, setMessage] = useState("");
   const locked = provider?.status === "PENDING" || provider?.status === "APPROVED";
   const busy = pending || picking || savingPhoto;
-  const queryClient = useQueryClient();
   const photoKey = ["local-profile-photo", userId] as const;
   const localPhoto = useQuery({
     queryKey: photoKey,
     queryFn: () => getLocalProfilePhoto(userId),
     staleTime: Infinity,
   });
-  const photoUri = photo?.uri ?? localPhoto.data ?? profile.imageUrl;
+  const photoUri = photo?.uri ?? profile.imageUrl ?? localPhoto.data;
 
   async function pick() {
     setError("");
@@ -174,11 +277,21 @@ function ProfileEditor({
     setMessage("");
     setSavingPhoto(true);
     try {
-      const uri = await saveLocalProfilePhoto(userId, photo.data);
-      await queryClient.cancelQueries({ queryKey: photoKey });
-      queryClient.setQueryData(photoKey, uri);
+      // Save the image with the currently persisted fields, without submitting a draft
+      // or implicitly applying unsaved form edits.
+      const values = provider
+        ? {
+            businessName: provider.businessName,
+            location: provider.location,
+            description: provider.description,
+            phone: provider.phone,
+            submit: false,
+            image: photo.data,
+          }
+        : { name: customer!.name, phone: customer!.phone, image: photo.data };
+      await onSave(values);
       setPhoto(undefined);
-      setMessage("Photo saved on this device.");
+      setMessage("Photo saved to your account.");
     } catch (cause) {
       setError(errorText(cause));
     } finally {
@@ -365,32 +478,31 @@ function ProfileEditor({
 }
 
 const styles = StyleSheet.create({
-  ...pageLayout,
-  sections: { gap: 18 },
-  hero: { backgroundColor: palette.text, borderRadius: 24, padding: 22, gap: 8 },
+  card: pageLayout.card,
+  sections: { gap: spacing.lg },
+  hero: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.lg },
+  avatar: { width: 116, height: 116, borderRadius: 58, borderWidth: 3, borderColor: palette.white },
   heroIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: palette.amberWash,
+    width: 116,
+    height: 116,
+    borderRadius: 58,
+    backgroundColor: palette.accentWash,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 6,
   },
-  title: { color: palette.surface, fontFamily: "Inter_700Bold", fontSize: 30 },
-  heroText: {
-    color: palette.onDarkMuted,
-    fontFamily: "Inter_400Regular",
-    fontSize: 14,
-    lineHeight: 21,
+  identityText: { ...typography.title, textAlign: "center", color: palette.text },
+  reviewHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  heading: { ...typography.section, flexShrink: 1, color: palette.text },
+  reviewNote: {
+    padding: spacing.md,
+    gap: spacing.xs,
+    borderRadius: radius.control,
+    backgroundColor: palette.warningWash,
   },
-  reviewHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
-  heading: { flexShrink: 1, color: palette.text, fontFamily: "Inter_700Bold", fontSize: 19 },
-  reviewNote: { padding: 14, gap: 5, borderRadius: 14, backgroundColor: palette.amberWash },
-  noteTitle: { color: palette.amberInk, fontFamily: "Inter_700Bold", fontSize: 14 },
-  body: { color: palette.muted, fontFamily: "Inter_400Regular", fontSize: 15, lineHeight: 22 },
-  detail: { gap: 4 },
-  detailLabel: { color: palette.text, fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  noteTitle: { ...typography.control, color: palette.warning },
+  body: { ...typography.body, color: palette.textSecondary },
+  detail: { gap: spacing.xs },
+  detailLabel: { ...typography.caption, color: palette.text },
   input: { backgroundColor: palette.white, borderColor: palette.inputBorder },
   photoPanel: { gap: 10 },
   photo: {

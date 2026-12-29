@@ -1,30 +1,13 @@
 import { requireAdmin } from "@/server/auth/admin";
 import { notFound } from "next/navigation";
-
-const titles = new Map([
-  ["users", "Users"],
-  ["categories", "Categories"],
-  ["bookings", "Bookings"],
-  ["payments", "Payments"],
-  ["reports", "Reports"],
-  ["audit-logs", "Audit logs"],
-]);
+import { Heading } from "../management";
 
 export default async function AdminSection({ params }: { params: Promise<{ section: string }> }) {
   await requireAdmin();
-  const { section } = await params;
-  const title = titles.get(section);
-  if (!title) {
-    notFound();
-  }
-
+  if ((await params).section !== "payments") notFound();
   return (
-    <>
-      <h1 className="text-3xl font-bold">{title}</h1>
-      <p className="mt-4 text-muted-foreground">
-        This area becomes available when its management features are implemented.
-      </p>
-    </>
+    <Heading title="Payments">
+      Payments are deferred. Customers can confirm bookings without checkout.
+    </Heading>
   );
 }
-

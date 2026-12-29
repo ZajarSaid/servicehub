@@ -1,6 +1,5 @@
 import { bookingInput, dateSchema, transitionInput } from "@servicehub/shared/booking";
-import { NextResponse } from "next/server";
-import { readSession } from "@/server/auth/service";
+import { bookingResponse as reply, bookingSession } from "@/server/booking-access";
 import {
   activeBookings,
   expireBookings,
@@ -15,6 +14,7 @@ import { readBoundedJson } from "@/server/read-bounded-json";
 import type { Prisma } from "@/generated/prisma/client";
 
 const select = {
+  review: { select: { stars: true } },
   id: true,
   serviceId: true,
   serviceName: true,
@@ -29,11 +29,12 @@ const select = {
 } satisfies Prisma.BookingSelect;
 
 function booking(row: Prisma.BookingGetPayload<{ select: typeof select }>, role: string) {
-  const { provider, customer, ...data } = row;
-  return { ...data, counterpart: role === "PROVIDER" ? customer.name : provider.businessName };
-}
-function reply(data: object, status = 200) {
-  return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
+  const { provider, customer, review, ...data } = row;
+  return {
+    ...data,
+    ...(role === "CUSTOMER" && { reviewed: !!review }),
+    counterpart: role === "PROVIDER" ? customer.name : provider.businessName,
+  };
 }
 function problem(message: string, status: number) {
   return reply({ message }, status);
@@ -41,9 +42,7 @@ function problem(message: string, status: number) {
 
 async function handle(request: Request) {
   try {
-    const user = await readSession(
-      /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get("authorization") ?? "")?.[1],
-    );
+    const user = await bookingSession(request);
     if (!user || user.role === "ADMIN") return problem("Sign in as a customer or provider.", 403);
     const db = getDb();
     const scope = user.role === "CUSTOMER" ? { customerId: user.id } : { providerId: user.id };
@@ -140,7 +139,11 @@ async function handle(request: Request) {
       try {
         return await db.$transaction(async (tx) => {
           // All competing bookings for this provider pass through the same row lock.
-          await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${user.id} FOR UPDATE`;
+          // The session could have been revoked while waiting for an account change.
+          const customer = await tx.$queryRaw<
+            { id: string }[]
+          >`SELECT "id" FROM "User" WHERE "id" = ${user.id} AND "deactivatedAt" IS NULL FOR UPDATE`;
+          if (!customer.length) return problem("Sign in again to book an appointment.", 403);
           await lockProvider(tx, serviceOwner.providerId);
           const now = new Date();
           await expireBookings(tx, { providerId: serviceOwner.providerId }, now);
@@ -226,9 +229,23 @@ async function handle(request: Request) {
       const updated = await tx.booking.update({
         where: { id },
         data: { status, expiresAt: null, history: { create: { status, actorId: user.id } } },
-        select,
+        select: { ...select, customerId: true, providerId: true },
       });
-      return reply(booking(updated, user.role));
+      const { customerId, providerId, ...result } = updated;
+      const reminder = new Date(row.startsAt.getTime() - 86400000);
+      const events: { kind: string; availableAt: Date }[] = [{ kind: status, availableAt: now }];
+      if (status === "CONFIRMED" && reminder > now)
+        events.push({ kind: "REMINDER", availableAt: reminder });
+      if (status === "CANCELLED")
+        await tx.notification.deleteMany({
+          where: { bookingId: id, kind: "REMINDER", availableAt: { gt: now } },
+        });
+      await tx.notification.createMany({
+        data: [customerId, providerId].flatMap((recipientId) =>
+          events.map((event) => ({ ...event, bookingId: id, recipientId })),
+        ),
+      });
+      return reply(booking(result, user.role));
     });
   } catch {
     return problem("Could not complete the booking request. Try again.", 503);

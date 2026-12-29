@@ -7,6 +7,7 @@ import { ProfileImageError, removeProfileImage, uploadProfileImage } from "@/ser
 
 const limit = 12;
 const select = {
+  providerId:true,
   id: true,
   title: true,
   description: true,

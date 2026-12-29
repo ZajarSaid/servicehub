@@ -18,17 +18,31 @@ export async function reviewProvider(userId: string, version: number, form: Form
   }
   const data = result.data;
   const db = getDb();
-  const saved = await db.providerProfile.updateMany({
-    where: { userId, version, status: "PENDING" },
-    data: {
-      status: data.decision,
-      reviewedAt: new Date(),
-      reviewedById: admin.id,
-      reviewReason: data.decision === "REJECTED" ? data.reason : null,
-      version: { increment: 1 },
-    },
+  const saved = await db.$transaction(async (tx) => {
+    const updated = await tx.providerProfile.updateMany({
+      where: { userId, version, status: "PENDING" },
+      data: {
+        status: data.decision,
+        reviewedAt: new Date(),
+        reviewedById: admin.id,
+        reviewReason: data.decision === "REJECTED" ? data.reason : null,
+        version: { increment: 1 },
+      },
+    });
+    if (updated.count)
+      await tx.adminAudit.create({
+        data: {
+          actorId: admin.id,
+          targetId: userId,
+          action: data.decision,
+          reason: data.decision === "REJECTED" ? data.reason : null,
+          profileVersion: version + 1,
+        },
+      });
+    return updated;
   });
   revalidatePath("/admin/providers");
+  revalidatePath("/admin/audit-logs");
   if (!saved.count) redirect("/admin/providers?notice=stale");
   if (data.decision === "REJECTED") redirect("/admin/providers?notice=saved");
 

@@ -31,6 +31,7 @@ export const serviceInput = z.object({
 });
 
 export const serviceSchema = serviceInput.omit({ image: true }).extend({
+  providerId: z.string().optional(),
   id: z.string(),
   imageUrl: z.string().nullable(),
   provider: z.object({ businessName: z.string(), location: z.string() }),

@@ -4,8 +4,18 @@
     "slug": "servicehub",
     "scheme": "servicehub",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "com.zakariasaid.servicehub",
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#6B3E2E"
+      }
+    },
     "plugins": [
       "expo-router",
+      "expo-notifications",
       "expo-secure-store",
       [
         "expo-image-picker",
@@ -19,6 +29,17 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "5d9ea2e3-c581-4fc6-9bd0-a9dfec758314"
+      }
+    },
+    "owner": "zakariasaid"
   }
 }

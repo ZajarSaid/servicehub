@@ -1,4 +1,5 @@
-import { Body, EmptyState, Loading, StatusBadge } from "../../src/ui";
+import { Skeleton } from "../../src/skeleton";
+import { Body, EmptyState, StatusBadge } from "../../src/ui";
 import {
   providerCatalog,
   serviceInput,
@@ -71,7 +72,7 @@ export default function Services() {
   return (
     <CatalogScreen title="Your services">
       {notice && <Message>{notice}</Message>}
-      {listings.isPending && <Loading label="Loading your services" />}
+      {listings.isPending && <Skeleton label="Loading your services" shape="catalog" />}
       {listings.isError && (
         <>
           <Message error>{listings.error.message}</Message>

@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test("activation shows recovery when the email link has no token", async ({ page }) => {
   await page.goto("/activate");
-  await expect(page.getByRole("alert")).toContainText("missing its verification code");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "missing its verification code",
+  );
   await expect(page.getByRole("link", { name: "Request a new link" })).toBeVisible();
 });
 

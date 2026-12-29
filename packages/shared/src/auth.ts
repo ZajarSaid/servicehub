@@ -1,6 +1,11 @@
 import { z } from "zod";
 
 export const roleSchema = z.enum(["CUSTOMER", "PROVIDER", "ADMIN"]);
+export const accountStatusInput = z.object({
+  userId: z.string().min(1).max(64),
+  action: z.enum(["deactivate", "reactivate"]),
+  reason: z.string().trim().min(1).max(500),
+});
 export const authUserSchema = z.object({
   id: z.string(),
   email: z.email(),

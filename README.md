@@ -2,6 +2,8 @@
 
 Service booking app with an Expo mobile client and a Next.js admin workspace and REST API.
 
+See the [Phase 11 release checklist and API reference](docs/phase-11.md) for deployment preparation and the [Phase 10 verification guide](docs/phase-10.md) for isolated tests.
+
 ## Local setup
 
 Requires Node.js 22.13+, 24.3+, or 26+, npm, and access to the npm registry. PostgreSQL is needed for database-backed work. The Phase 2 health endpoint and navigation previews can run without a database.
@@ -10,8 +12,8 @@ From the repository root:
 
 ```powershell
 npm install
-Copy-Item apps/web/.env.example apps/web/.env
-Copy-Item apps/mobile/.env.example apps/mobile/.env
+if (!(Test-Path apps/web/.env)) { Copy-Item apps/web/.env.example apps/web/.env }
+if (!(Test-Path apps/mobile/.env)) { Copy-Item apps/mobile/.env.example apps/mobile/.env }
 npm run db:validate
 npm run db:generate
 npm run dev:web
@@ -19,9 +21,9 @@ npm run dev:web
 
 Open http://localhost:3000/admin. The **Check connection** button calls GET /api/v1/health. This checks HTTP connectivity only.
 
-In another terminal, run `npm run dev:mobile`. Use Expo Go for SDK 58 to test the current navigation and API connection preview. A custom development build is needed when testing native changes or app-specific settings such as the servicehub URL scheme. For a physical device, set EXPO_PUBLIC_API_URL in apps/mobile/.env to your computer's reachable LAN address. Use 10.0.2.2 in place of localhost for the standard Android emulator. Keep /api/v1 at the end. Under Profile, use **Preview provider workspace** to open the provider tabs.
+In another terminal, run `npm run dev:mobile`. Use Expo Go for SDK 58 to test the current navigation and API connection preview. A custom development build is needed when testing native changes or app-specific settings such as the servicehub URL scheme. For a physical device, set EXPO_PUBLIC_API_URL in apps/mobile/.env to your computer's reachable LAN address. Use 10.0.2.2 in place of localhost for the standard Android emulator. Keep /api/v1 at the end. Sign in with a provider account to open the provider tabs.
 
-If you have Docker, run `docker compose up -d postgres` to start a local PostgreSQL database, or update the web DATABASE_URL to use an existing local database. The example password is for loopback development. The Prisma schema has a PostgreSQL datasource and client generator. Domain models and migrations belong to subsequent phases.
+If you have Docker, run `docker compose up -d postgres` to start a local PostgreSQL database, or update the web DATABASE_URL to use an existing local database. The example password is for loopback development. Once the database is running, verify that DATABASE_URL points to the intended local development database. Run `npm run db:migrate -w @servicehub/web` before testing accounts or bookings.
 
 ## Expo SDK 58
 

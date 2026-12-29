@@ -1,7 +1,7 @@
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { palette } from "../src/theme";
+import { palette, radius, spacing } from "../src/theme";
 import { useCallback, useState } from "react";
-import { Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Action, AuthScreen } from "../src/auth-ui";
 import { useSession } from "../src/session";
 
@@ -25,6 +25,7 @@ const pages = [
 
 export default function Welcome() {
   const [step, setStep] = useState(0);
+  const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<{ message: string } | null>(null);
   const dismissError = useCallback(() => setError(null), []);
   const { finishIntro } = useSession();
@@ -36,10 +37,15 @@ export default function Welcome() {
       setStep(step + 1);
       return;
     }
+    if (finishing) return;
+    setFinishing(true);
+    dismissError();
     try {
       await finishIntro();
     } catch {
       setError({ message: "We couldn't save your progress. Tap Get started to try again." });
+    } finally {
+      setFinishing(false);
     }
   }
 
@@ -51,28 +57,70 @@ export default function Welcome() {
       description={page.description}
       hero={
         <View
-          style={{
-            minHeight: 152,
-            borderRadius: 22,
-            backgroundColor: palette.amberWash,
-            justifyContent: "center",
-            alignItems: "center",
-            gap: 12,
-          }}
+          style={styles.art}
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
         >
-          <Ionicons name={page.icon} color={palette.primary} size={52} />
-          <Text style={{ color: palette.amberInk, fontFamily: "Inter_600SemiBold" }}>
-            {step + 1} of {pages.length}
-          </Text>
+          <View style={styles.artHalo} />
+          <View style={styles.artTile}>
+            <Ionicons name={page.icon} color={palette.primary} size={54} />
+          </View>
+        </View>
+      }
+      progress={
+        <View
+          accessible
+          accessibilityLabel={`Step ${step + 1} of ${pages.length}`}
+          accessibilityLiveRegion="polite"
+          style={styles.progress}
+        >
+          {pages.map(({ icon }, index) => (
+            <View key={icon} style={[styles.dot, index === step && styles.currentDot]} />
+          ))}
         </View>
       }
     >
-      <Action onPress={() => void next()}>{last ? "Get started" : "Continue"}</Action>
+      <Action pending={finishing} onPress={() => void next()}>
+        {finishing ? "Saving progress�" : last ? "Get started" : "Continue"}
+      </Action>
       {step > 0 && (
-        <Action secondary onPress={() => setStep(step - 1)}>
+        <Action secondary pending={finishing} onPress={() => setStep(step - 1)}>
           Back
         </Action>
       )}
     </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  art: {
+    minHeight: 164,
+    borderRadius: radius.card,
+    backgroundColor: palette.accentWash,
+    justifyContent: "center",
+    alignItems: "center",
+    overflow: "hidden",
+  },
+  artHalo: {
+    position: "absolute",
+    width: 190,
+    height: 128,
+    borderRadius: 64,
+    backgroundColor: palette.accentWash,
+    transform: [{ rotate: "-14deg" }],
+  },
+  artTile: {
+    width: 96,
+    height: 96,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: palette.border,
+    backgroundColor: palette.white,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  progress: { flexDirection: "row", justifyContent: "center", gap: spacing.sm },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.primaryLight },
+  currentDot: { width: 20, backgroundColor: palette.primary },
+});

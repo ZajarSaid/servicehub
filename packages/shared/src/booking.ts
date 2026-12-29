@@ -32,6 +32,7 @@ export const transitionInput = z.object({
 });
 export const slotsSchema = z.object({ starts: z.array(z.iso.datetime()) });
 export const bookingSchema = z.object({
+  reviewed: z.boolean().optional(),
   id,
   serviceName: z.string(),
   priceTzs: z.number(),
@@ -47,3 +48,35 @@ export const bookingListSchema = z.object({
   hasNext: z.boolean(),
 });
 export type Booking = z.infer<typeof bookingSchema>;
+
+export const notificationPage = z.coerce.number().int().min(1).max(1000).default(1);
+export const reviewInput = z.object({
+  stars: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(1000).optional(),
+});
+export const reviewsSchema = z.object({
+  reviews: z.array(
+    reviewInput.extend({ comment: z.string().nullable(), createdAt: z.iso.datetime() }),
+  ),
+  hasNext: z.boolean(),
+});
+export const deviceInput = z.object({
+  token: z
+    .string()
+    .max(256)
+    .regex(/^(Expo|Exponent)PushToken\[[A-Za-z0-9_-]+\]$/),
+});
+export const markReadInput = z.object({ read: z.literal(true) });
+export const deviceResponse = z.object({ device: z.object({ id }).nullable() });
+export const inboxSchema = z.object({
+  notifications: z.array(
+    z.object({
+      id,
+      kind: z.string(),
+      availableAt: z.iso.datetime(),
+      read: z.boolean(),
+      booking: bookingSchema.pick({ serviceName: true, startsAt: true }),
+    }),
+  ),
+  hasNext: z.boolean(),
+});

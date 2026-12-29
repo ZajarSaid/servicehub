@@ -1,4 +1,5 @@
-import { Loading } from "./ui";
+import { Skeleton } from "./skeleton";
+
 import { availabilitySchema, type Availability } from "@servicehub/shared/booking";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -30,7 +31,7 @@ export function ScheduleEditor({ onBack }: { onBack: () => void }) {
       <Text style={styles.meta}>
         Set when customers can book you. Times follow Dar es Salaam time.
       </Text>
-      {data.isPending && <Loading label="Loading availability" />}
+      {data.isPending && <Skeleton label="Loading availability" shape="schedule" />}
       {data.isError && (
         <>
           <Message error>{errorText(data.error)}</Message>

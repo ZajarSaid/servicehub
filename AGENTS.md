@@ -30,7 +30,7 @@
 ## Business rules to preserve
 
 - Provider applications start as DRAFT, move to PENDING on submission, and are either APPROVED or returned as REJECTED with a reason. Drafts and returned applications can be edited and resubmitted. Pending and approved business details are read-only through the provider flow. Preserve version checks on provider edits and admin review. Approval is saved before Resend delivery is attempted, and mail failure is surfaced separately.
-- Only approved providers manage listings and availability. Customer discovery shows published listings from approved, active, verified providers. Preserve fixed categories, whole TZS prices, durations in minutes, and one optional Cloudinary listing cover. The mobile profile photo flow stores photos on the device. The profile API separately supports Cloudinary uploads.
+- Only approved providers manage listings and availability. Customer discovery shows published listings from approved, active, verified providers. Preserve fixed categories, whole TZS prices, durations in minutes, and one optional Cloudinary listing cover. The mobile profile photo flow uses the authenticated profile API to save confirmed photos in Cloudinary. Previously saved device-local photos are displayed as a fallback until replaced; pending and approved provider details remain locked.
 - Availability uses Africa/Dar_es_Salaam, one opening window per day, weekly hours and dated exceptions, 30-minute start increments, and a 30-day booking horizon. Availability changes preserve existing bookings. Customers can hold a slot for up to 15 minutes and confirm without payment. Customers and providers can cancel their own eligible bookings before the start. Providers can complete confirmed appointments after the end.
 - Preserve transactional availability and overlap checks, provider and customer row locking, customer-scoped request IDs for retry safety, booking price/name/duration snapshots, and actor-attributed history. Expired holds stop blocking slots immediately. Booking reads and writes persist expiry and history. Preserve restrictive relations that protect booking history.
 - Payments, reviews, push notifications, and later admin functions require explicit scope. Navigation and roadmap entries may exist ahead of implementation.
@@ -39,7 +39,7 @@
 
 - Use strict TypeScript and existing ESLint and Prettier settings. Validate untrusted input with shared schemas, keep types specific, and handle loading, empty, error, retry, and disabled states where relevant. Preserve backward compatibility for persisted data and existing mobile clients.
 - For interface work, use available installed skills by task. Start broad reviews with better-interface. Use better-layout for responsive structure and better-ui for component polish, with better-accessibility, better-colors, better-typography, better-writing, or better-motion when relevant. Read each selected skill before applying it. If a skill is unavailable, continue using the project conventions and report the gap. Adapt browser-specific examples to native components on mobile.
-- Make visual decisions within the requested scope. Follow the existing Inter typography and green/cream admin and mobile palette with restrained amber accents. Reuse apps/web/src/app/globals.css and apps/web/src/components/ui for web, and apps/mobile/src/theme.ts and apps/mobile/src/ui.tsx for mobile. Preserve native navigation, safe areas, readable feedback, accessible labels, contrast, touch targets, and reduced-motion behavior. Check the affected states at relevant viewport or device sizes.
+- Make visual decisions within the requested scope. Follow [DESIGN.md](DESIGN.md), the reference image under docs/design, and packages/shared/src/theme/colors.ts for the chocolate and warm-gray design system. Follow [the migration roadmap](docs/design/MIGRATION.md) for phase boundaries and keep in-flight surfaces on their existing theme until their migration phase. Reuse apps/web/src/app/globals.css and apps/web/src/components/ui for web, and apps/mobile/src/theme.ts and apps/mobile/src/ui.tsx for mobile. Preserve native navigation, safe areas, readable feedback, accessible labels, contrast, touch targets, and reduced-motion behavior. Check the affected states at relevant viewport or device sizes.
 
 ## Development and verification
 
@@ -51,6 +51,5 @@
 ## Open decisions for the owner
 
 - Confirm payment gateway and cancellation/refund policy before changing booking confirmation or introducing checkout.
-- Confirm whether mobile profile photos should remain device-local or sync through Cloudinary for admin review and cross-device access.
 - Confirm supported release targets and app-link strategy. Validate the installed Expo SDK on target devices before release.
 - Define role changes, audit retention, and admin management permissions before implementing those roadmap features.

@@ -1,38 +1,37 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --primary: #4f46e5;
-  --primary-foreground: #ffffff;
-  --card: #ffffff;
-  --muted-foreground: #475569;
-  --border: #cbd5e1;
-  --radius: 1rem;
+  --dot-ink: color-mix(in srgb, var(--primary) 14%, transparent);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
+  --color-primary-dark: var(--primary-dark);
+  --color-surface: var(--surface);
   --color-primary-foreground: var(--primary-foreground);
   --color-card: var(--card);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-success-ink: color-mix(in srgb, var(--success) 65%, var(--foreground));
+  --color-success-subtle: color-mix(in srgb, var(--success) 8%, var(--card));
+  --color-warning-ink: color-mix(in srgb, var(--warning) 65%, var(--foreground));
+  --color-warning-subtle: color-mix(in srgb, var(--warning) 8%, var(--card));
+  --color-error-ink: color-mix(in srgb, var(--error) 65%, var(--foreground));
+  --color-error-subtle: color-mix(in srgb, var(--error) 8%, var(--card));
+  --font-sans: "Inter Variable", Arial, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: "Inter Variable", Arial, sans-serif;
 }
 
-.admin-theme {
-  --background: #faf8ed;
-  --card: #fffef8;
-  --primary: #236044;
-  --muted-foreground: #49584e;
-  --border: #dedbc8;
+@utility dotted-canvas {
+  background-color: var(--background);
+  background-image: radial-gradient(circle, var(--dot-ink) 0.75px, transparent 1px);
+  background-size: 12px 12px;
 }
 
 .admin-action {

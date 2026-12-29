@@ -1,5 +1,3 @@
-// packages/shared/src/theme/colors.ts
-
 export const colors = {
   primary: "#6B3E2E",
   primaryDark: "#4E2D20",

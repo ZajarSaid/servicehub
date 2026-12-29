@@ -28,6 +28,8 @@ out/
 
 # Expo
 .expo/
+/Firebase/
+*firebase-adminsdk*.json
 
 # Build outputs
 dist/

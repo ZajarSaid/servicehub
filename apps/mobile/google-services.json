@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1068739278468",
+    "project_id": "servicehub-47d28",
+    "storage_bucket": "servicehub-47d28.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1068739278468:android:d914a8b34537e2c96a34d1",
+        "android_client_info": {
+          "package_name": "com.zakariasaid.servicehub"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDIYsDlImFW9C0Uwwcze_9fY0LCs-nUhY0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
