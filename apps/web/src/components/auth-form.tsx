@@ -90,6 +90,7 @@ export function AuthForm({ action }: { action: keyof typeof copy }) {
   const login = action === "login";
   const email = login || action === "forgot-password" || action === "resend-activation";
   const resetPassword = action === "reset-password";
+  const passwordUpdated = resetPassword && complete;
 
   const token =
     ready && !email ? new URLSearchParams(window.location.hash.slice(1)).get("token") : null;
@@ -199,9 +200,11 @@ export function AuthForm({ action }: { action: keyof typeof copy }) {
       <section className="flex min-w-0 items-center justify-center px-4 py-6 sm:px-10 sm:py-10">
         <div className="w-full min-w-0 max-w-md rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-8">
           <h1 className="text-2xl font-bold tracking-tight wrap-anywhere text-foreground">
-            {title}
+            {passwordUpdated ? "Password updated" : title}
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+          {!passwordUpdated && (
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+          )}
           <noscript>
             <p className="mt-4 text-sm text-muted-foreground">
               Open this page in your browser with JavaScript enabled to continue.
@@ -209,31 +212,32 @@ export function AuthForm({ action }: { action: keyof typeof copy }) {
           </noscript>
           {complete ? (
             <div className="mt-6 space-y-4">
-              <p role="status" className="rounded-xl bg-success-subtle p-3 text-success-ink">
-                {email
-                  ? "If an eligible account exists, check your inbox for the link."
-                  : action === "activate"
-                    ? "Your email is verified. You can sign in now."
-                    : "Your password was updated. You can sign in again."}
-              </p>
+              {passwordUpdated ? (
+                <p role="status" className="text-sm leading-relaxed text-muted-foreground">
+                  Sign in with your new password. Customers and providers can sign in through the
+                  ServiceHub app.
+                </p>
+              ) : (
+                <p role="status" className="rounded-xl bg-success-subtle p-3 text-success-ink">
+                  {email
+                    ? "If an eligible account exists, check your inbox for the link."
+                    : "Your email is verified. You can sign in now."}
+                </p>
+              )}
               <a
                 className="block rounded-xl bg-primary px-4 py-3 text-center font-semibold text-primary-foreground hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
-                href={email ? "/admin/login" : "servicehub://sign-in"}
+                href={action === "activate" ? "servicehub://sign-in" : "/admin/login"}
               >
-                {email ? "Back to admin sign-in" : "Open ServiceHub"}
+                {passwordUpdated
+                  ? "Admin sign-in"
+                  : email
+                    ? "Back to admin sign-in"
+                    : "Open ServiceHub"}
               </a>
-              {!email && (
+              {action === "activate" && (
                 <p className="text-sm text-muted-foreground">
                   Using Expo Go? Return to the app manually and sign in.
                 </p>
-              )}
-              {!email && action === "reset-password" && (
-                <Link
-                  className="inline-flex min-h-12 items-center text-primary underline"
-                  href="/admin/login"
-                >
-                  Admin sign-in
-                </Link>
               )}
             </div>
           ) : missingToken ? (

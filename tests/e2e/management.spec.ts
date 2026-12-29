@@ -165,7 +165,12 @@ test("admin content scrolls independently and resets on section changes", async 
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(viewport.height);
     await sidebar.evaluate((el) => (el.scrollTop = el.scrollHeight));
     expect(await sidebar.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-    await page.getByLabel("Admin account", { exact: true }).click();
+    const account = page.getByLabel("Admin account", { exact: true });
+    const email = process.env.SERVICEHUB_ADMIN_EMAIL!.trim().toLowerCase();
+    await expect(account).toHaveText(email);
+    await account.click();
+    await expect(header.locator("li").getByText(email, { exact: true })).toBeVisible();
+    expect(await header.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     await page.getByRole("link", { name: "Settings" }).click();
     await expect(main.getByRole("heading", { name: "Settings" })).toBeVisible();
     await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBe(0);

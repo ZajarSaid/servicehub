@@ -28,7 +28,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             <span className="block text-xs text-muted-foreground">Administration</span>
           </span>
         </Link>
-        <AdminAccountMenu name={admin.name} />
+        <AdminAccountMenu email={admin.email} />
       </header>
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)]">
         <aside className="border-b border-border bg-surface px-4 py-1 sm:px-6 max-h-[35dvh] shrink-0 overflow-y-auto overscroll-contain lg:max-h-none lg:border-e lg:border-b-0 lg:px-5">
