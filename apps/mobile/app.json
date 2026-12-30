@@ -4,12 +4,12 @@
     "slug": "servicehub",
     "scheme": "servicehub",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/sh-icon.png",
     "android": {
       "package": "com.zakariasaid.servicehub",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/sh-adaptive-icon.png",
         "backgroundColor": "#6B3E2E"
       }
     },
