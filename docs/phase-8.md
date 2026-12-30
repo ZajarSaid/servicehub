@@ -12,6 +12,8 @@ After completion, the customer can select **Write a review** in Bookings and sub
 
 ## Local setup
 
+For a standalone Android test, run `eas build --platform android --profile preview` from `apps/mobile`. Download and install the APK from the finished EAS build. The preview bundles the app and uses `https://servicehub-01.vercel.app/api/v1` without Metro. It shares the Android package with the development build and connects to live ServiceHub data. Use controlled accounts for bookings and notifications.
+
 The Android development profile in `apps/mobile/eas.json` builds an internal APK for `com.zakariasaid.servicehub`. Keep the Firebase Android client file at `apps/mobile/google-services.json`. The FCM v1 service account key belongs in Expo credentials and must stay outside the repository. Keep only public app settings in the mobile environment.
 
 After build approval, run `eas build --platform android --profile development` from `apps/mobile`. Install the APK on a test phone, then run `npm run start -w @servicehub/mobile -- --dev-client` from the repository root. Use a reachable development API ending in `/api/v1`. Open Notifications, enable push alerts, grant permission and confirm registration before testing with an authorized recipient. Expo Go cannot test this flow.
