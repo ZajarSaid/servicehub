@@ -3,6 +3,12 @@
     "name": "ServiceHub",
     "slug": "servicehub",
     "scheme": "servicehub",
+    "updates": {
+      "url": "https://u.expo.dev/5d9ea2e3-c581-4fc6-9bd0-a9dfec758314"
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
     "orientation": "portrait",
     "icon": "./assets/sh-icon.png",
     "android": {

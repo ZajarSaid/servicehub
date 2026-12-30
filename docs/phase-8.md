@@ -22,6 +22,15 @@ After build approval, run `eas build --platform android --profile development` f
 2. Start the web and mobile apps as usual. Inbox and reviews work without an external worker. For push, prepare a new native build with the project's EAS project ID and [Expo push credentials](https://docs.expo.dev/push-notifications/push-notifications-setup/). Choose **Enable push alerts** on the device to request permission. Disable alerts from the same screen. Signing out removes the session registration.
 3. Leave `NOTIFICATION_DELIVERY` unset for normal local testing. No scheduled process is installed. To test delivery without contacting external services, use the isolated integration test below.
 
+## Preview updates on Android
+
+Run the following commands from `apps/mobile`. Install a new preview APK once after adding Expo Updates, and again when the native runtime fingerprint changes. Use the existing Android signing key to update the installed app.
+
+1. Build with `eas build --platform android --profile preview`. Install the finished APK on the test device and launch it.
+2. Before publishing a compatible change, check `eas channel:view preview` and confirm the preview branch. Keep the EAS preview environment's `EXPO_PUBLIC_API_URL` aligned with the preview build profile. The update command uses the EAS environment.
+3. Publish only tested changes using `eas update --platform android --channel preview --environment preview --message "Describe the change"`. This reaches all compatible Android preview installations.
+4. Launch the app online and allow time for download. Close it fully and reopen to check the change. Confirm the update and build runtime versions match if the change is missing.
+
 ## Scheduled delivery on Vercel with cron-job.org
 
 Use one scheduler per database. This option runs a bounded batch in the web app. The scheduler only needs the production URL and a dedicated secret. Never give it database, Expo or Resend credentials.
