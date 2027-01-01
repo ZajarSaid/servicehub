@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccountProfile } from "../src/account-profile";
 
 const mockBack = jest.fn();
+const mockParams: { transition?: string } = {};
 const mockPush = jest.fn();
 const mockUser = { id: "test", role: "CUSTOMER" };
 jest.mock("../src/session", () => ({
@@ -24,6 +25,7 @@ jest.mock("../src/session", () => ({
   }),
 }));
 jest.mock("expo-router", () => ({
+  useLocalSearchParams: () => mockParams,
   useRouter: () => ({ push: mockPush, canGoBack: () => true, back: mockBack }),
   useFocusEffect: jest.requireActual("react").useEffect,
 }));
@@ -70,6 +72,32 @@ test("personal information shows only the editor", async () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   } finally {
     motion.mockRestore();
+  }
+});
+
+test("fade opens and closes without horizontal travel", async () => {
+  mockParams.transition = "fade";
+  const interpolate = jest.spyOn(Animated.Value.prototype, "interpolate");
+  const motion = jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+  const timing = jest.spyOn(Animated, "timing").mockImplementation(() => ({
+    start: jest.fn(),
+    stop: jest.fn(),
+    reset: jest.fn(),
+  }));
+  try {
+    await profile("CUSTOMER", true);
+    await screen.findByText("Save profile");
+    await fireEvent.press(screen.getByLabelText("Go back"));
+    expect(timing.mock.calls.map(([, config]) => config.duration)).toEqual([180, 120]);
+    expect(interpolate).not.toHaveBeenCalledWith({
+      inputRange: [0, 1],
+      outputRange: [Dimensions.get("window").width, 0],
+    });
+  } finally {
+    delete mockParams.transition;
+    interpolate.mockRestore();
+    motion.mockRestore();
+    timing.mockRestore();
   }
 });
 

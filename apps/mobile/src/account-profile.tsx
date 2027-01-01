@@ -14,7 +14,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Image, StyleSheet, Text, View } from "react-native";
+import { Confirmation } from "./confirmation";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { Action, Field, Message } from "./auth-ui";
 import { getLocalProfilePhoto } from "./local-profile-photo";
 import { useSession } from "./session";
@@ -49,6 +50,7 @@ export function AccountProfile({ editing = false }: { editing?: boolean }) {
     }, [queryClient, userId]),
   );
 
+  const [asking, setAsking] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   async function signOut() {
@@ -161,22 +163,22 @@ export function AccountProfile({ editing = false }: { editing?: boolean }) {
       )}
       {!editing && (
         <>
+          {asking && (
+            <Confirmation
+              title="Sign out of ServiceHub?"
+              message="You’ll need to sign in again to access your account."
+              confirm="Yes, sign out"
+              cancel="Stay signed in"
+              danger
+              onCancel={() => setAsking(false)}
+              onConfirm={() => {
+                setAsking(false);
+                void signOut();
+              }}
+            />
+          )}
           {logoutError && <Message error>{logoutError}</Message>}
-          <Action
-            secondary
-            pending={signingOut}
-            onPress={() =>
-              Alert.alert(
-                "Sign out of ServiceHub?",
-                "You’ll need to sign in again to access your account.",
-                [
-                  { text: "Stay signed in", style: "cancel" },
-                  { text: "Sign out", style: "destructive", onPress: () => void signOut() },
-                ],
-                { cancelable: true },
-              )
-            }
-          >
+          <Action secondary pending={signingOut} onPress={() => setAsking(true)}>
             {signingOut ? "Signing out…" : "Sign out"}
           </Action>
         </>

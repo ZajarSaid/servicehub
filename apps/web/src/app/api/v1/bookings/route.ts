@@ -1,4 +1,9 @@
-import { bookingInput, dateSchema, transitionInput } from "@servicehub/shared/booking";
+import {
+  bookingInput,
+  rescheduleInput,
+  dateSchema,
+  transitionInput,
+} from "@servicehub/shared/booking";
 import { bookingResponse as reply, bookingSession } from "@/server/booking-access";
 import {
   activeBookings,
@@ -40,6 +45,30 @@ function problem(message: string, status: number) {
   return reply({ message }, status);
 }
 
+async function notify(
+  tx: Prisma.TransactionClient,
+  id: string,
+  status: "CONFIRMED" | "CANCELLED" | "COMPLETED",
+  customerId: string,
+  providerId: string,
+  startsAt: Date,
+  now: Date,
+) {
+  const reminder = new Date(startsAt.getTime() - 86400000);
+  const events: { kind: string; availableAt: Date }[] = [{ kind: status, availableAt: now }];
+  if (status === "CONFIRMED" && reminder > now)
+    events.push({ kind: "REMINDER", availableAt: reminder });
+  if (status === "CANCELLED")
+    await tx.notification.deleteMany({
+      where: { bookingId: id, kind: "REMINDER", availableAt: { gt: now } },
+    });
+  await tx.notification.createMany({
+    data: [customerId, providerId].flatMap((recipientId) =>
+      events.map((event) => ({ ...event, bookingId: id, recipientId })),
+    ),
+  });
+}
+
 async function handle(request: Request) {
   try {
     const user = await bookingSession(request);
@@ -62,16 +91,30 @@ async function handle(request: Request) {
           include: { provider: true },
         });
         if (!service) return problem("This service is unavailable.", 404);
-        const starts = scheduleSlots(
-          service.provider.availability,
-          date.data,
-          service.durationMinutes,
-          now,
-        );
+        const movingId = params.get("rescheduleId");
+        if (movingId !== null && (!movingId || movingId.length > 64))
+          return problem("Invalid appointment.", 400);
+        const original = movingId
+          ? await db.booking.findFirst({
+              where: {
+                id: movingId,
+                customerId: user.id,
+                serviceId,
+                providerId: service.providerId,
+                status: "CONFIRMED",
+                startsAt: { gt: now },
+              },
+              select: { id: true, durationMinutes: true, startsAt: true },
+            })
+          : null;
+        if (movingId && !original) return problem("This appointment cannot be rescheduled.", 409);
+        const duration = original?.durationMinutes ?? service.durationMinutes;
+        const starts = scheduleSlots(service.provider.availability, date.data, duration, now);
         if (!starts.length) return reply({ starts: [] });
-        const durationMs = service.durationMinutes * 60_000;
+        const durationMs = duration * 60_000;
         const reserved = await db.booking.findMany({
           where: {
+            ...(original && { id: { not: original.id } }),
             AND: [
               activeBookings(now),
               { OR: [{ providerId: service.providerId }, { customerId: user.id }] },
@@ -84,6 +127,7 @@ async function handle(request: Request) {
         return reply({
           starts: starts.filter(
             (start) =>
+              start.getTime() !== original?.startsAt.getTime() &&
               !reserved.some(
                 (row) =>
                   row.startsAt.getTime() < start.getTime() + durationMs && row.endsAt > start,
@@ -114,11 +158,16 @@ async function handle(request: Request) {
     if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
       return problem("Send a JSON request.", 415);
     const body = await readBoundedJson(request);
-    if (request.method === "POST") {
+    const move = request.method === "PATCH" ? rescheduleInput.safeParse(body).data : undefined;
+    if (request.method === "POST" || move) {
       if (user.role !== "CUSTOMER") return problem("Only customers can book services.", 403);
       const parsed = bookingInput.safeParse(body);
       if (!parsed.success) return problem("Choose a valid appointment time.", 400);
-      const { serviceId, startsAt, requestId } = parsed.data;
+      const { serviceId, startsAt } = parsed.data;
+      // Hold request IDs are at most 64 characters. Keep moves in a disjoint namespace.
+      const requestId = move
+        ? JSON.stringify(["reschedule", move.id, move.requestId]).padEnd(65, ".")
+        : parsed.data.requestId;
       const start = new Date(startsAt);
       const key = { customerId_requestId: { customerId: user.id, requestId } };
       function replay(row: Prisma.BookingGetPayload<{ select: typeof select }>) {
@@ -154,17 +203,34 @@ async function handle(request: Request) {
             include: { provider: true },
           });
           if (!service) return problem("This service is unavailable.", 404);
+          const original = move
+            ? await tx.booking.findFirst({
+                where: {
+                  id: move.id,
+                  customerId: user.id,
+                  providerId: service.providerId,
+                  serviceId,
+                  status: "CONFIRMED",
+                  startsAt: { gt: now },
+                },
+                select,
+              })
+            : null;
+          if (move && (!original || original.startsAt.getTime() === start.getTime()))
+            return problem("This appointment cannot be moved to that time.", 409);
+          const duration = original?.durationMinutes ?? service.durationMinutes;
           const valid = scheduleSlots(
             service.provider.availability,
             localDate(start),
-            service.durationMinutes,
+            duration,
             now,
           );
           if (!valid.some((slot) => slot.getTime() === start.getTime()))
             return problem("This time is outside the provider's current availability.", 409);
-          const end = new Date(start.getTime() + service.durationMinutes * 60_000);
+          const end = new Date(start.getTime() + duration * 60_000);
           const clash = await tx.booking.findFirst({
             where: {
+              ...(original && { id: { not: original.id } }),
               AND: [
                 activeBookings(now),
                 { OR: [{ providerId: service.providerId }, { customerId: user.id }] },
@@ -175,23 +241,47 @@ async function handle(request: Request) {
           });
           if (clash)
             return problem("Someone already reserved this time. Choose another slot.", 409);
+          if (original) {
+            await tx.booking.update({
+              where: { id: original.id },
+              data: {
+                status: "CANCELLED",
+                history: { create: { status: "CANCELLED", actorId: user.id } },
+              },
+            });
+            await notify(
+              tx,
+              original.id,
+              "CANCELLED",
+              user.id,
+              service.providerId,
+              original.startsAt,
+              now,
+            );
+          }
+          const status = original ? "CONFIRMED" : "HELD";
           const row = await tx.booking.create({
             data: {
               customerId: user.id,
               providerId: service.providerId,
               serviceId,
               requestId,
-              serviceName: service.title,
-              priceTzs: service.priceTzs,
-              durationMinutes: service.durationMinutes,
+              serviceName: original?.serviceName ?? service.title,
+              priceTzs: original?.priceTzs ?? service.priceTzs,
+              durationMinutes: duration,
+              status,
               startsAt: start,
               endsAt: end,
-              expiresAt: new Date(Math.min(start.getTime(), now.getTime() + holdMs)),
-              history: { create: { status: "HELD", actorId: user.id } },
+              expiresAt: original
+                ? null
+                : new Date(Math.min(start.getTime(), now.getTime() + holdMs)),
+              history: { create: { status, actorId: user.id } },
             },
             select,
           });
-          return reply(booking(row, user.role), 201);
+          if (original)
+            await notify(tx, row.id, "CONFIRMED", user.id, service.providerId, start, now);
+          return reply(booking(row, user.role), original ? 200 : 201);
         });
       } catch (error) {
         if (!(error && typeof error === "object" && "code" in error && error.code === "P2002"))
@@ -232,19 +322,7 @@ async function handle(request: Request) {
         select: { ...select, customerId: true, providerId: true },
       });
       const { customerId, providerId, ...result } = updated;
-      const reminder = new Date(row.startsAt.getTime() - 86400000);
-      const events: { kind: string; availableAt: Date }[] = [{ kind: status, availableAt: now }];
-      if (status === "CONFIRMED" && reminder > now)
-        events.push({ kind: "REMINDER", availableAt: reminder });
-      if (status === "CANCELLED")
-        await tx.notification.deleteMany({
-          where: { bookingId: id, kind: "REMINDER", availableAt: { gt: now } },
-        });
-      await tx.notification.createMany({
-        data: [customerId, providerId].flatMap((recipientId) =>
-          events.map((event) => ({ ...event, bookingId: id, recipientId })),
-        ),
-      });
+      await notify(tx, id, status, customerId, providerId, row.startsAt, now);
       return reply(booking(result, user.role));
     });
   } catch {

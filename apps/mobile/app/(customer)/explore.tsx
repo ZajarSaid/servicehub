@@ -38,7 +38,7 @@ export default function Explore() {
   const [page, setPage] = useState(1);
   const selected = typeof serviceId === "string" ? serviceId : undefined;
   const setSelected = (id: string) =>
-    router.push({ pathname: "/details/service", params: { serviceId: id } });
+    router.push({ pathname: "/details/service", params: { serviceId: id, transition: "fade" } });
   const catalog = useQuery({
     queryKey: ["catalog", page, search, category],
     queryFn: async () =>

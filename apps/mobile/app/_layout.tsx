@@ -2,6 +2,7 @@ import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold } from "@expo-google
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
+import { PushPrompt } from "../src/push-settings";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import { ActivityIndicator } from "react-native";
@@ -36,33 +37,36 @@ function Navigation() {
     );
 
   return (
-    <Stack screenOptions={stackAppearance}>
-      <Stack.Protected guard={!introduced}>
-        <Stack.Screen name="welcome" options={{ headerShown: false }} />
-      </Stack.Protected>
-      <Stack.Protected guard={introduced && !user}>
-        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-      </Stack.Protected>
-      <Stack.Protected guard={introduced && user?.role === "CUSTOMER"}>
-        <Stack.Screen name="(customer)" options={{ headerShown: false }} />
-        <Stack.Screen name="details/bookings" options={detailOptions} />
-        <Stack.Screen name="details/explore" options={detailOptions} />
-        <Stack.Screen name="details/service" options={detailOptions} />
-      </Stack.Protected>
-      <Stack.Protected guard={introduced && user?.role === "PROVIDER"}>
-        <Stack.Screen name="provider" options={{ title: "Provider workspace" }} />
-        <Stack.Screen name="details/appointments" options={detailOptions} />
-        <Stack.Screen name="details/earnings" options={detailOptions} />
-        <Stack.Screen name="details/services" options={detailOptions} />
-        <Stack.Screen name="details/availability" options={detailOptions} />
-      </Stack.Protected>
-      <Stack.Protected
-        guard={introduced && (user?.role === "CUSTOMER" || user?.role === "PROVIDER")}
-      >
-        <Stack.Screen name="details/information" options={detailOptions} />
-        <Stack.Screen name="details/notifications" options={detailOptions} />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <Stack screenOptions={stackAppearance}>
+        <Stack.Protected guard={!introduced}>
+          <Stack.Screen name="welcome" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={introduced && !user}>
+          <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={introduced && user?.role === "CUSTOMER"}>
+          <Stack.Screen name="(customer)" options={{ headerShown: false }} />
+          <Stack.Screen name="details/bookings" options={detailOptions} />
+          <Stack.Screen name="details/explore" options={detailOptions} />
+          <Stack.Screen name="details/service" options={detailOptions} />
+        </Stack.Protected>
+        <Stack.Protected guard={introduced && user?.role === "PROVIDER"}>
+          <Stack.Screen name="provider" options={{ headerShown: false }} />
+          <Stack.Screen name="details/appointments" options={detailOptions} />
+          <Stack.Screen name="details/earnings" options={detailOptions} />
+          <Stack.Screen name="details/services" options={detailOptions} />
+          <Stack.Screen name="details/availability" options={detailOptions} />
+        </Stack.Protected>
+        <Stack.Protected
+          guard={introduced && (user?.role === "CUSTOMER" || user?.role === "PROVIDER")}
+        >
+          <Stack.Screen name="details/information" options={detailOptions} />
+          <Stack.Screen name="details/notifications" options={detailOptions} />
+        </Stack.Protected>
+      </Stack>
+      {user && <PushPrompt />}
+    </>
   );
 }
 

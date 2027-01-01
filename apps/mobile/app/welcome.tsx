@@ -51,6 +51,7 @@ export default function Welcome() {
 
   return (
     <AuthScreen
+      frameless
       error={error}
       onDismissError={dismissError}
       title={page.title}

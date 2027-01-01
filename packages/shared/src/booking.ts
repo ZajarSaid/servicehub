@@ -26,12 +26,14 @@ export const bookingInput = z.object({
   startsAt: z.iso.datetime(),
   requestId: id,
 });
+export const rescheduleInput = bookingInput.extend({ action: z.literal("reschedule"), id });
 export const transitionInput = z.object({
   id,
   action: z.enum(["confirm", "cancel", "complete"]),
 });
 export const slotsSchema = z.object({ starts: z.array(z.iso.datetime()) });
 export const bookingSchema = z.object({
+  serviceId: id.optional(),
   reviewed: z.boolean().optional(),
   id,
   serviceName: z.string(),

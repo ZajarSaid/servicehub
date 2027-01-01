@@ -93,6 +93,8 @@ type SessionState = {
   user: AuthUser | null;
   restore: () => Promise<void>;
   finishIntro: () => Promise<void>;
+  promptPush: boolean;
+  dismissPush: () => void;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   profileRequest: (body?: object) => Promise<unknown>;
@@ -101,6 +103,7 @@ type SessionState = {
 const SessionContext = createContext<SessionState | null>(null);
 
 export function SessionProvider({ children }: PropsWithChildren) {
+  const [promptPush, setPromptPush] = useState(false);
   const [ready, setReady] = useState(false);
   const [introduced, setIntroduced] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -143,6 +146,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     const session = mobileSessionSchema.parse(await authRequest("login", { email, password }));
     await SecureStore.setItemAsync(sessionKey, session.token);
     setUser(session.user);
+    setPromptPush(true);
   }
 
   async function logout() {
@@ -181,6 +185,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
         user,
         restore,
         finishIntro,
+        promptPush,
+        dismissPush: () => setPromptPush(false),
         login,
         logout,
         profileRequest,

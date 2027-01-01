@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Confirmation } from "./confirmation";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 import { deviceResponse } from "@servicehub/shared/booking";
@@ -22,6 +23,31 @@ async function enablePush() {
   const token = await notifications.getExpoPushTokenAsync({ projectId });
   return deviceResponse.parse(
     await bookingRequest("/device-tokens", { method: "POST", body: { token: token.data } }),
+  );
+}
+export function PushPrompt() {
+  const { user, promptPush, dismissPush } = useSession();
+  const cache = useQueryClient();
+  const enable = useMutation({
+    mutationFn: enablePush,
+    onSuccess: (data) => {
+      cache.setQueryData(["device-token", user?.id], data);
+      dismissPush();
+    },
+  });
+  if (!promptPush) return null;
+  return (
+    <Confirmation
+      title={enable.isError ? "Notifications unavailable" : "Allow notifications?"}
+      message={
+        enable.error?.message ??
+        "Get appointment reminders and booking updates on this device while you’re signed in."
+      }
+      confirm={enable.isError ? "Try again" : "Allow notifications"}
+      pending={enable.isPending}
+      onConfirm={() => enable.mutate()}
+      onCancel={dismissPush}
+    />
   );
 }
 export function PushSettings() {

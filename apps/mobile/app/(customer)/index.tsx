@@ -47,7 +47,10 @@ export default function Home() {
         icon="search-outline"
         title="Find a service"
         onPress={() =>
-          router.push({ pathname: "/details/explore", params: { serviceId: "", category: "" } })
+          router.push({
+            pathname: "/details/explore",
+            params: { serviceId: "", category: "", transition: "fade" },
+          })
         }
       />
       <View style={styles.group}>

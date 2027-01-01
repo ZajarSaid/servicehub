@@ -1,13 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { PushPrompt } from "../src/push-settings";
 import { Inbox } from "../src/inbox";
 import { WriteReview } from "../src/reviews";
 
 const mockRequest = jest.fn();
+const mockDismiss = jest.fn();
 const mockUser = { id: "alice" };
 jest.mock("../src/session", () => ({
   bookingRequest: (...args: unknown[]) => mockRequest(...args),
-  useSession: () => ({ user: mockUser }),
+  useSession: () => ({ user: mockUser, promptPush: true, dismissPush: mockDismiss }),
 }));
 jest.mock("expo-router", () => ({ useFocusEffect: jest.fn() }));
 jest.mock("expo-constants", () => ({ executionEnvironment: "storeClient" }));
@@ -21,6 +23,17 @@ beforeEach(() => {
   mockRequest.mockReset();
 });
 
+test("login notification prompt can be declined without registering a token", async () => {
+  await render(
+    <QueryClientProvider client={client()}>
+      <PushPrompt />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByText("Allow notifications?")).toBeTruthy();
+  await fireEvent.press(screen.getByText("Not now"));
+  expect(mockDismiss).toHaveBeenCalledTimes(1);
+  expect(mockRequest).not.toHaveBeenCalled();
+});
 test("reviews require a rating and trim optional comments", async () => {
   mockRequest.mockResolvedValue({ reviewed: true });
   await render(

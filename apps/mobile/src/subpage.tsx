@@ -1,5 +1,5 @@
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   useCallback,
   useMemo,
@@ -35,11 +35,13 @@ export function Subpage({
   onBack,
   disabled = false,
   modal = false,
+  fade = false,
 }: {
   children: ReactNode;
   onBack: () => void;
   disabled?: boolean;
   modal?: boolean;
+  fade?: boolean;
 }) {
   const { width } = useWindowDimensions();
   const [progress] = useState(() => new Animated.Value(0));
@@ -60,7 +62,11 @@ export function Subpage({
       if (closing) complete();
       return;
     }
-    const animation = Animated.timing(progress, { ...slide, toValue });
+    const animation = Animated.timing(progress, {
+      ...slide,
+      duration: fade ? (closing ? 120 : 180) : slide.duration,
+      toValue,
+    });
     let active = true;
     animation.start(({ finished }) => {
       if (active && finished && closing) complete();
@@ -69,7 +75,7 @@ export function Subpage({
       active = false;
       animation.stop();
     };
-  }, [closing, progress, reduceMotion]);
+  }, [closing, fade, progress, reduceMotion]);
 
   const close = useCallback(() => {
     if (disabled || closing || pendingBack.current) return;
@@ -113,11 +119,15 @@ export function Subpage({
       accessibilityViewIsModal
       style={[
         pageLayout.screen,
-        {
-          transform: [
-            { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) },
-          ],
-        },
+        fade
+          ? { opacity: progress }
+          : {
+              transform: [
+                {
+                  translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }),
+                },
+              ],
+            },
       ]}
     >
       <SafeAreaView style={pageLayout.screen}>
@@ -153,13 +163,14 @@ export function Subpage({
 export function withSubpage(Content: ComponentType) {
   return function DetailScreen() {
     const router = useRouter();
+    const { transition } = useLocalSearchParams<{ transition?: string }>();
     const { user } = useSession();
     function back() {
       if (router.canGoBack()) router.back();
       else router.replace(user?.role === "PROVIDER" ? "/provider" : "/");
     }
     return (
-      <Subpage onBack={back}>
+      <Subpage onBack={back} fade={transition === "fade"}>
         <Content />
       </Subpage>
     );

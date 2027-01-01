@@ -8,6 +8,8 @@ test("onboarding exposes progress and retries a failed completion", async () => 
   const finishIntro = jest.fn().mockRejectedValueOnce(new Error()).mockResolvedValueOnce(undefined);
   jest.mocked(useSession).mockReturnValue({
     ready: true,
+    promptPush: false,
+    dismissPush: jest.fn(),
     error: "",
     introduced: false,
     user: null,

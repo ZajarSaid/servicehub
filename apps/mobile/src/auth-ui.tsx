@@ -19,6 +19,7 @@ export function AuthScreen({
   title,
   description,
   children,
+  frameless = false,
   hero,
   progress,
   error,
@@ -26,6 +27,7 @@ export function AuthScreen({
 }: PropsWithChildren<{
   title: string;
   description: string;
+  frameless?: boolean;
   hero?: React.ReactNode;
   progress?: React.ReactNode;
   error?: { title?: string; message: string } | null;
@@ -65,7 +67,7 @@ export function AuthScreen({
               <Text style={[styles.body, Boolean(hero) && styles.centerText]}>{description}</Text>
             </View>
             {progress}
-            <View style={styles.authCard}>{children}</View>
+            <View style={frameless ? { gap: spacing.md } : styles.authCard}>{children}</View>
           </View>
         </ScrollView>
         {error && onDismissError && <ErrorToast error={error} onDismiss={onDismissError} />}
