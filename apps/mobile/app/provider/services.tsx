@@ -1,3 +1,4 @@
+import { Subpage } from "../../src/subpage";
 import { Skeleton } from "../../src/skeleton";
 import { Body, EmptyState, StatusBadge } from "../../src/ui";
 import {
@@ -44,33 +45,34 @@ export default function Services() {
     }, [refetch]),
   );
 
-  if (editing)
-    return (
-      <ServiceEditor
-        original={editing === "new" ? undefined : editing}
-        onCancel={() => setEditing(undefined)}
-        onSave={async (values) => {
-          const service = serviceSchema.parse(
-            await serviceRequest(editing === "new" ? {} : { id: editing.id }, {
-              method: editing === "new" ? "POST" : "PATCH",
-              values,
-            }),
-          );
-          await Promise.all([
-            queryClient.invalidateQueries({ queryKey: ["provider-catalog", user?.id] }),
-            queryClient.invalidateQueries({ queryKey: ["catalog"] }),
-            queryClient.invalidateQueries({ queryKey: ["catalog-service", service.id] }),
-          ]);
-          if (editing === "new") setPage(1);
-          setNotice(service.published ? "Service published." : "Service saved privately.");
-          setEditing(undefined);
-        }}
-      />
-    );
+  const closeEditor = () => setEditing(undefined);
+  const editor = editing && (
+    <ServiceEditor
+      original={editing === "new" ? undefined : editing}
+      onCancel={closeEditor}
+      onSave={async (values) => {
+        const service = serviceSchema.parse(
+          await serviceRequest(editing === "new" ? {} : { id: editing.id }, {
+            method: editing === "new" ? "POST" : "PATCH",
+            values,
+          }),
+        );
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["provider-catalog", user?.id] }),
+          queryClient.invalidateQueries({ queryKey: ["catalog"] }),
+          queryClient.invalidateQueries({ queryKey: ["catalog-service", service.id] }),
+        ]);
+        if (editing === "new") setPage(1);
+        setNotice(service.published ? "Service published." : "Service saved privately.");
+        setEditing(undefined);
+      }}
+    />
+  );
 
   const data = listings.data;
   return (
     <CatalogScreen title="Your services">
+      {editor}
       {notice && <Message>{notice}</Message>}
       {listings.isPending && <Skeleton label="Loading your services" shape="catalog" />}
       {listings.isError && (
@@ -87,7 +89,7 @@ export default function Services() {
           <Text style={styles.meta}>
             Your business needs approval before you can manage services.
           </Text>
-          <Action onPress={() => router.push("/provider/profile")}>Open business profile</Action>
+          <Action onPress={() => router.push("/details/information")}>Open business profile</Action>
           <Action secondary onPress={() => void listings.refetch()}>
             Refresh status
           </Action>
@@ -202,67 +204,73 @@ function ServiceEditor({
 
   const imageUri = photo?.uri ?? original?.imageUrl;
   return (
-    <CatalogScreen title={original ? "Edit service" : "New service"}>
-      <CatalogCard>
-        <Field
-          label="Service name"
-          value={title}
-          onChangeText={setTitle}
-          maxLength={100}
-          editable={!busy}
-        />
-        <Text style={styles.name}>Category</Text>
-        <CategoryPicker value={category} onChange={setCategory} disabled={busy} />
-        <Field
-          label="Description"
-          value={description}
-          onChangeText={setDescription}
-          maxLength={1200}
-          editable={!busy}
-          multiline
-        />
-        <Field
-          label="Price in TZS"
-          value={price}
-          onChangeText={setPrice}
-          keyboardType="number-pad"
-          maxLength={9}
-          editable={!busy}
-        />
-        <Field
-          label="Duration in minutes"
-          value={duration}
-          onChangeText={setDuration}
-          keyboardType="number-pad"
-          maxLength={4}
-          editable={!busy}
-        />
-        {imageUri && (
-          <Image
-            accessibilityLabel="Service photo preview"
-            source={{ uri: imageUri }}
-            style={styles.image}
+    <Subpage modal disabled={busy} onBack={onCancel}>
+      <CatalogScreen title={original ? "Edit service" : "New service"}>
+        <CatalogCard>
+          <Field
+            label="Service name"
+            placeholder="e.g. Home cleaning"
+            value={title}
+            onChangeText={setTitle}
+            maxLength={100}
+            editable={!busy}
           />
-        )}
-        <Action secondary pending={busy} onPress={() => void pick()}>
-          {imageUri ? "Replace photo" : "Add photo (optional)"}
-        </Action>
-        {photo && (
-          <Action secondary pending={busy} onPress={() => setPhoto(undefined)}>
-            Discard selected photo
+          <Text style={styles.name}>Category</Text>
+          <CategoryPicker value={category} onChange={setCategory} disabled={busy} />
+          <Field
+            label="Description"
+            placeholder="Describe what the service includes"
+            value={description}
+            onChangeText={setDescription}
+            maxLength={1200}
+            editable={!busy}
+            multiline
+          />
+          <Field
+            label="Price in TZS"
+            placeholder="e.g. 25000"
+            value={price}
+            onChangeText={setPrice}
+            keyboardType="number-pad"
+            maxLength={9}
+            editable={!busy}
+          />
+          <Field
+            label="Duration in minutes"
+            placeholder="e.g. 60"
+            value={duration}
+            onChangeText={setDuration}
+            keyboardType="number-pad"
+            maxLength={4}
+            editable={!busy}
+          />
+          {imageUri && (
+            <Image
+              accessibilityLabel="Service photo preview"
+              source={{ uri: imageUri }}
+              style={styles.image}
+            />
+          )}
+          <Action secondary pending={busy} onPress={() => void pick()}>
+            {imageUri ? "Replace photo" : "Add photo (optional)"}
           </Action>
-        )}
-        {error && <Message error>{error}</Message>}
-        <Action pending={busy} onPress={() => void save(true)}>
-          {original?.published ? "Save changes" : "Publish service"}
+          {photo && (
+            <Action secondary pending={busy} onPress={() => setPhoto(undefined)}>
+              Discard selected photo
+            </Action>
+          )}
+          {error && <Message error>{error}</Message>}
+          <Action pending={busy} onPress={() => void save(true)}>
+            {original?.published ? "Save changes" : "Publish service"}
+          </Action>
+          <Action secondary pending={busy} onPress={() => void save(false)}>
+            {original?.published ? "Unpublish and save" : "Save privately"}
+          </Action>
+        </CatalogCard>
+        <Action secondary pending={busy} onPress={onCancel}>
+          Cancel
         </Action>
-        <Action secondary pending={busy} onPress={() => void save(false)}>
-          {original?.published ? "Unpublish and save" : "Save privately"}
-        </Action>
-      </CatalogCard>
-      <Action secondary pending={busy} onPress={onCancel}>
-        Cancel
-      </Action>
-    </CatalogScreen>
+      </CatalogScreen>
+    </Subpage>
   );
 }

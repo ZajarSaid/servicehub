@@ -1,1 +1,4 @@
-export { Inbox as default } from "../../src/inbox";
+import { Redirect } from "expo-router";
+export default function Notifications() {
+  return <Redirect href="/details/notifications" />;
+}

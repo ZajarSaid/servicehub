@@ -32,7 +32,7 @@ export default function Dashboard() {
       void refetch();
     }, [refetch]),
   );
-  const openBookings = () => router.push("/provider/appointments");
+  const openBookings = () => router.push("/details/appointments");
   const approved = services.data?.approval === "APPROVED";
   const stats = [
     { label: "Upcoming", value: bookings.data && upcomingBookings(bookings.data.bookings).length },
@@ -94,7 +94,7 @@ export default function Dashboard() {
           )}
         </>
       )}
-      <Action onPress={() => router.push(approved ? "/provider/services" : "/provider/profile")}>
+      <Action onPress={() => router.push(approved ? "/details/services" : "/details/information")}>
         {approved ? "Manage services" : "Open business profile"}
       </Action>
       <View style={styles.group}>
@@ -107,18 +107,18 @@ export default function Dashboard() {
         <MenuRow
           icon="notifications-outline"
           title="Notifications"
-          onPress={() => router.push("/provider/notifications")}
+          onPress={() => router.push("/details/notifications")}
         />
         <MenuRow icon="calendar-outline" title="My bookings" onPress={openBookings} />
         <MenuRow
           icon="layers-outline"
           title="Manage services"
-          onPress={() => router.push("/provider/services")}
+          onPress={() => router.push("/details/services")}
         />
         <MenuRow
           icon="person-outline"
           title="Business profile"
-          onPress={() => router.push("/provider/profile")}
+          onPress={() => router.push("/details/information")}
         />
       </View>
     </Page>

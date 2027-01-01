@@ -54,6 +54,7 @@ export function WriteReview({ bookingId }: { bookingId: string }) {
       </View>
       <Field
         label="Comment (optional)"
+        placeholder="How was your experience?"
         multiline
         maxLength={1000}
         editable={!save.isPending}

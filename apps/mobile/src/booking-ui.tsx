@@ -85,7 +85,7 @@ export function BookService({ serviceId }: { serviceId: string }) {
       void cache.invalidateQueries({ queryKey: ["slots"] });
       setOpen(false);
       setSelected(undefined);
-      router.push("/bookings");
+      router.push("/details/bookings");
     } catch (error) {
       setError(message(error));
       void slots.refetch();

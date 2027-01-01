@@ -32,9 +32,9 @@ export default function Home() {
     queryFn: async () => catalogPage.parse(await serviceRequest({})),
     retry: false,
   });
-  const openBookings = () => router.push("/bookings");
+  const openBookings = () => router.push("/details/bookings");
   const openCategory = (category: Category) =>
-    router.push({ pathname: "/explore", params: { category, serviceId: "" } });
+    router.push({ pathname: "/details/explore", params: { category, serviceId: "" } });
   return (
     <Page title="ServiceHub">
       <WarmHero>
@@ -47,7 +47,7 @@ export default function Home() {
         icon="search-outline"
         title="Find a service"
         onPress={() =>
-          router.push({ pathname: "/explore", params: { serviceId: "", category: "" } })
+          router.push({ pathname: "/details/explore", params: { serviceId: "", category: "" } })
         }
       />
       <View style={styles.group}>
@@ -99,7 +99,7 @@ export default function Home() {
             <Action
               secondary
               onPress={() =>
-                router.push({ pathname: "/explore", params: { serviceId: service.id } })
+                router.push({ pathname: "/details/service", params: { serviceId: service.id } })
               }
             >
               View details
@@ -110,7 +110,7 @@ export default function Home() {
       <MenuRow
         icon="notifications-outline"
         title="Notifications"
-        onPress={() => router.push("/notifications")}
+        onPress={() => router.push("/details/notifications")}
       />
     </Page>
   );

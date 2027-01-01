@@ -3,6 +3,8 @@ import { DottedBackground } from "./dotted-background";
 import { pageLayout, palette, radius, spacing, typography } from "./theme";
 import { useEffect, useState, type PropsWithChildren } from "react";
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -30,41 +32,45 @@ export function AuthScreen({
   onDismissError?: () => void;
 }>) {
   return (
-    <SafeAreaView style={styles.safe}>
-      <DottedBackground />
-      <ScrollView
-        automaticallyAdjustKeyboardInsets
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scroll}
-      >
-        <View style={styles.shell}>
-          <View style={styles.brandRow}>
-            <View style={styles.brandMark}>
-              <Ionicons
-                name="shield-outline"
-                size={20}
-                color={palette.primary}
-                accessible={false}
-              />
+    <KeyboardAvoidingView style={styles.safe} enabled={Platform.OS === "android"} behavior="height">
+      <SafeAreaView style={styles.safe}>
+        <DottedBackground />
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "none"}
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scroll}
+        >
+          <View style={styles.shell}>
+            <View style={styles.brandRow}>
+              <View style={styles.brandMark}>
+                <Ionicons
+                  name="shield-outline"
+                  size={20}
+                  color={palette.primary}
+                  accessible={false}
+                />
+              </View>
+              <Text style={styles.brand}>ServiceHub</Text>
             </View>
-            <Text style={styles.brand}>ServiceHub</Text>
+            {hero}
+            <View style={[styles.intro, Boolean(hero) && styles.centered]}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.title, Boolean(hero) && styles.centerText]}
+              >
+                {title}
+              </Text>
+              <Text style={[styles.body, Boolean(hero) && styles.centerText]}>{description}</Text>
+            </View>
+            {progress}
+            <View style={styles.authCard}>{children}</View>
           </View>
-          {hero}
-          <View style={[styles.intro, Boolean(hero) && styles.centered]}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.title, Boolean(hero) && styles.centerText]}
-            >
-              {title}
-            </Text>
-            <Text style={[styles.body, Boolean(hero) && styles.centerText]}>{description}</Text>
-          </View>
-          {progress}
-          <View style={styles.authCard}>{children}</View>
-        </View>
-      </ScrollView>
-      {error && onDismissError && <ErrorToast error={error} onDismiss={onDismissError} />}
-    </SafeAreaView>
+        </ScrollView>
+        {error && onDismissError && <ErrorToast error={error} onDismiss={onDismissError} />}
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 

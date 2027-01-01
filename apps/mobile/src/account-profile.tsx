@@ -25,13 +25,14 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Try again.";
 }
 
-export function AccountProfile() {
+export function AccountProfile({ editing = false }: { editing?: boolean }) {
   const { user, profileRequest, logout } = useSession();
   const router = useRouter();
-  const [editing, setEditing] = useState(false);
+  const openInfo = () => router.push("/details/information");
   const queryClient = useQueryClient();
   const userId = user?.id;
   const provider = user?.role === "PROVIDER";
+  const infoTitle = provider ? "Business information" : "Personal information";
   const key = ["profile", userId] as const;
   const query = useQuery({
     queryKey: key,
@@ -64,9 +65,9 @@ export function AccountProfile() {
   }
 
   return (
-    <Page title={provider ? "Business profile" : "Your profile"}>
+    <Page title={editing ? infoTitle : provider ? "Business profile" : "Your profile"}>
       {query.isPending && <Skeleton label="Loading profile" shape="profile" />}
-      {query.data && (
+      {query.data && !editing && (
         <WarmHero>
           <View style={styles.hero}>
             <ProfileAvatar userId={userId!} imageUrl={query.data.imageUrl} provider={provider} />
@@ -91,61 +92,55 @@ export function AccountProfile() {
           </Action>
         </View>
       )}
-      {query.data && (
+      {query.data && !editing && (
         <>
-          <Action onPress={() => setEditing((value) => !value)}>
-            {editing
-              ? "Back to profile"
-              : "status" in query.data && ["PENDING", "APPROVED"].includes(query.data.status)
-                ? "View business details"
-                : "Edit profile"}
+          <Action onPress={openInfo}>
+            {"status" in query.data && ["PENDING", "APPROVED"].includes(query.data.status)
+              ? "View business details"
+              : "Edit profile"}
           </Action>
-          {!editing && "status" in query.data && query.data.reviewReason && (
+          {"status" in query.data && query.data.reviewReason && (
             <View style={styles.reviewNote}>
               <Text style={styles.noteTitle}>Admin feedback</Text>
               <Text style={styles.body}>{query.data.reviewReason}</Text>
             </View>
           )}
-          {!editing && (
-            <View style={{ gap: spacing.sm }}>
+          <View style={{ gap: spacing.sm }}>
+            <MenuRow
+              icon={provider ? "briefcase-outline" : "person-outline"}
+              title={infoTitle}
+              subtitle="View and manage your details"
+              onPress={openInfo}
+            />
+            {provider && (
               <MenuRow
-                icon={provider ? "briefcase-outline" : "person-outline"}
-                title={provider ? "Business information" : "Personal information"}
-                subtitle="View and manage your details"
-                onPress={() => setEditing(true)}
+                icon="layers-outline"
+                title="Manage services"
+                subtitle="View your service listings"
+                onPress={() => router.push("/details/services")}
               />
-              {provider && (
-                <MenuRow
-                  icon="layers-outline"
-                  title="Manage services"
-                  subtitle="View your service listings"
-                  onPress={() => router.push("/provider/services")}
-                />
-              )}
+            )}
+            <MenuRow
+              icon="calendar-outline"
+              title="My bookings"
+              subtitle="View and manage appointments"
+              onPress={() => router.push(provider ? "/details/appointments" : "/details/bookings")}
+            />
+            <MenuRow
+              icon="notifications-outline"
+              title="Notifications"
+              subtitle="View notifications"
+              onPress={() => router.push("/details/notifications")}
+            />
+            {provider && (
               <MenuRow
-                icon="calendar-outline"
-                title="My bookings"
-                subtitle="View and manage appointments"
-                onPress={() => router.push(provider ? "/provider/appointments" : "/bookings")}
+                icon="wallet-outline"
+                title="Earnings"
+                subtitle="View earnings information"
+                onPress={() => router.push("/details/earnings")}
               />
-              {!provider && (
-                <MenuRow
-                  icon="notifications-outline"
-                  title="Notifications"
-                  subtitle="View notifications"
-                  onPress={() => router.push("/notifications")}
-                />
-              )}
-              {provider && (
-                <MenuRow
-                  icon="wallet-outline"
-                  title="Earnings"
-                  subtitle="View earnings information"
-                  onPress={() => router.push("/provider/earnings")}
-                />
-              )}
-            </View>
-          )}
+            )}
+          </View>
         </>
       )}
       {query.data && userId && editing && (
@@ -164,24 +159,28 @@ export function AccountProfile() {
           }}
         />
       )}
-      {logoutError && <Message error>{logoutError}</Message>}
-      <Action
-        secondary
-        pending={signingOut}
-        onPress={() =>
-          Alert.alert(
-            "Sign out of ServiceHub?",
-            "You’ll need to sign in again to access your account.",
-            [
-              { text: "Stay signed in", style: "cancel" },
-              { text: "Sign out", style: "destructive", onPress: () => void signOut() },
-            ],
-            { cancelable: true },
-          )
-        }
-      >
-        {signingOut ? "Signing out…" : "Sign out"}
-      </Action>
+      {!editing && (
+        <>
+          {logoutError && <Message error>{logoutError}</Message>}
+          <Action
+            secondary
+            pending={signingOut}
+            onPress={() =>
+              Alert.alert(
+                "Sign out of ServiceHub?",
+                "You’ll need to sign in again to access your account.",
+                [
+                  { text: "Stay signed in", style: "cancel" },
+                  { text: "Sign out", style: "destructive", onPress: () => void signOut() },
+                ],
+                { cancelable: true },
+              )
+            }
+          >
+            {signingOut ? "Signing out…" : "Sign out"}
+          </Action>
+        </>
+      )}
     </Page>
   );
 }
@@ -418,6 +417,7 @@ function ProfileEditor({
                 <Field
                   style={styles.input}
                   label="Business name"
+                  placeholder="e.g. Amani Cleaning"
                   value={businessName}
                   onChangeText={setBusinessName}
                   maxLength={100}
@@ -426,6 +426,7 @@ function ProfileEditor({
                 <Field
                   style={styles.input}
                   label="Service area"
+                  placeholder="e.g. Kinondoni, Dar es Salaam"
                   value={location}
                   onChangeText={setLocation}
                   maxLength={120}
@@ -434,6 +435,7 @@ function ProfileEditor({
                 <Field
                   style={styles.input}
                   label="About your business"
+                  placeholder="Describe the services you offer"
                   value={description}
                   onChangeText={setDescription}
                   maxLength={800}
@@ -445,6 +447,7 @@ function ProfileEditor({
               <Field
                 style={styles.input}
                 label="Full name"
+                placeholder="Enter your full name"
                 value={name}
                 onChangeText={setName}
                 maxLength={80}
@@ -454,6 +457,7 @@ function ProfileEditor({
             <Field
               style={styles.input}
               label={provider ? "Business phone" : "Phone number (optional)"}
+              placeholder="e.g. 0712345678"
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"

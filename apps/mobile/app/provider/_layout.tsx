@@ -1,10 +1,10 @@
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { Tabs } from "expo-router";
-import { tabAppearance } from "../../src/theme";
+import { tabOptions } from "../../src/tab-options";
 
 export default function ProviderTabs() {
   return (
-    <Tabs screenOptions={{ ...tabAppearance, headerShown: false }}>
+    <Tabs screenOptions={tabOptions(false)}>
       <Tabs.Screen name="notifications" options={{ href: null }} />
       <Tabs.Screen
         name="index"

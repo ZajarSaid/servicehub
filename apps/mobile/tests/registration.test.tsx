@@ -14,9 +14,14 @@ test("registration lets users reveal each password independently and requires a 
   await render(<SignIn />);
   await fireEvent.press(screen.getByRole("link", { name: "Forgot password?" }));
   expect(screen.getByRole("header", { name: "Reset your password" })).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole("button", { name: "Back to sign in" }));
+  await fireEvent.press(screen.getByRole("link", { name: "Back to sign in" }));
   await fireEvent.press(screen.getByRole("link", { name: "Register" }));
 
+  expect(screen.getByPlaceholderText("Use at least 8 characters")).toBeOnTheScreen();
+  expect(screen.getByPlaceholderText("Re-enter your password")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("link", { name: "Back to sign in" }));
+  expect(screen.getByPlaceholderText("Enter your password")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("link", { name: "Register" }));
   const customer = () => screen.getByRole("button", { name: "Customer", selected: true });
   expect(customer()).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "Service provider" }));

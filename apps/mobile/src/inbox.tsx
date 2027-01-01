@@ -49,7 +49,7 @@ export function Inbox() {
     onSuccess: () => cache.invalidateQueries({ queryKey: ["notifications", user?.id] }),
   });
   return (
-    <Page title="Notifications">
+    <Page title="Booking updates">
       <PushSettings />
       {inbox.isPending && <Skeleton label="Loading notifications" />}
       {inbox.isError && (

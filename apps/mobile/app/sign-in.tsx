@@ -96,6 +96,7 @@ export default function SignIn() {
           <>
             <Field
               label="Full name"
+              placeholder="Enter your full name"
               value={name}
               onChangeText={setName}
               autoComplete="name"
@@ -124,6 +125,7 @@ export default function SignIn() {
         )}
         <Field
           label="Email address"
+          placeholder="you@example.com"
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
@@ -136,6 +138,7 @@ export default function SignIn() {
           <Field
             key={mode}
             label="Password"
+            placeholder={mode === "register" ? "Use at least 8 characters" : "Enter your password"}
             value={password}
             onChangeText={setPassword}
             autoCapitalize="none"
@@ -148,6 +151,7 @@ export default function SignIn() {
         {mode === "register" && (
           <Field
             label="Confirm password"
+            placeholder="Re-enter your password"
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             autoCapitalize="none"
@@ -184,9 +188,14 @@ export default function SignIn() {
             </Pressable>
           </View>
         ) : (
-          <Action secondary pending={pending} onPress={() => change("login")}>
-            Back to sign in
-          </Action>
+          <Pressable
+            accessibilityRole="link"
+            disabled={pending}
+            onPress={() => change("login")}
+            style={loginStyles.backLink}
+          >
+            <Text style={loginStyles.link}>Back to sign in</Text>
+          </Pressable>
         )}
       </View>
     </AuthScreen>
@@ -194,6 +203,12 @@ export default function SignIn() {
 }
 
 const loginStyles = StyleSheet.create({
+  backLink: {
+    alignSelf: "center",
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: spacing.sm,
+  },
   forgot: {
     alignSelf: "flex-end",
     minHeight: 44,

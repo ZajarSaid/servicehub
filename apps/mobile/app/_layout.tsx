@@ -9,6 +9,14 @@ import { SessionProvider, useSession } from "../src/session";
 import { palette, stackAppearance } from "../src/theme";
 import { Body, Button, Screen } from "../src/ui";
 
+const detailOptions = {
+  headerShown: false,
+  presentation: "transparentModal",
+  gestureEnabled: false,
+  animation: "none",
+  contentStyle: { backgroundColor: "transparent" },
+} as const;
+
 function Navigation() {
   const { ready, error, restore, introduced, user } = useSession();
   if (!ready)
@@ -37,9 +45,22 @@ function Navigation() {
       </Stack.Protected>
       <Stack.Protected guard={introduced && user?.role === "CUSTOMER"}>
         <Stack.Screen name="(customer)" options={{ headerShown: false }} />
+        <Stack.Screen name="details/bookings" options={detailOptions} />
+        <Stack.Screen name="details/explore" options={detailOptions} />
+        <Stack.Screen name="details/service" options={detailOptions} />
       </Stack.Protected>
       <Stack.Protected guard={introduced && user?.role === "PROVIDER"}>
         <Stack.Screen name="provider" options={{ title: "Provider workspace" }} />
+        <Stack.Screen name="details/appointments" options={detailOptions} />
+        <Stack.Screen name="details/earnings" options={detailOptions} />
+        <Stack.Screen name="details/services" options={detailOptions} />
+        <Stack.Screen name="details/availability" options={detailOptions} />
+      </Stack.Protected>
+      <Stack.Protected
+        guard={introduced && (user?.role === "CUSTOMER" || user?.role === "PROVIDER")}
+      >
+        <Stack.Screen name="details/information" options={detailOptions} />
+        <Stack.Screen name="details/notifications" options={detailOptions} />
       </Stack.Protected>
     </Stack>
   );

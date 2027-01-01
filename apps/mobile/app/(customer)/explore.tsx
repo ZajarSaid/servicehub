@@ -1,13 +1,8 @@
 import { Skeleton } from "../../src/skeleton";
 import { Body, EmptyState } from "../../src/ui";
-import {
-  catalogPage,
-  categorySchema,
-  serviceSchema,
-  type Category,
-} from "@servicehub/shared/catalog";
+import { catalogPage, categorySchema, type Category } from "@servicehub/shared/catalog";
 import { useQuery } from "@tanstack/react-query";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Action, Field, Message } from "../../src/auth-ui";
 import {
@@ -17,8 +12,6 @@ import {
   Pager,
   ServiceSummary,
 } from "../../src/catalog-ui";
-import { BookService } from "../../src/booking-ui";
-import { Reviews } from "../../src/reviews";
 import { serviceRequest } from "../../src/session";
 
 export default function Explore() {
@@ -44,19 +37,14 @@ export default function Explore() {
   );
   const [page, setPage] = useState(1);
   const selected = typeof serviceId === "string" ? serviceId : undefined;
-  const setSelected = (id: string) => router.setParams({ serviceId: id });
+  const setSelected = (id: string) =>
+    router.push({ pathname: "/details/service", params: { serviceId: id } });
   const catalog = useQuery({
     queryKey: ["catalog", page, search, category],
     queryFn: async () =>
       catalogPage.parse(
         await serviceRequest({ page: String(page), search, ...(category && { category }) }),
       ),
-    retry: false,
-  });
-  const detail = useQuery({
-    queryKey: ["catalog-service", selected],
-    queryFn: async () => serviceSchema.parse(await serviceRequest({ id: selected! })),
-    enabled: Boolean(selected),
     retry: false,
   });
   const { refetch } = catalog;
@@ -67,32 +55,7 @@ export default function Explore() {
   );
 
   if (selected)
-    return (
-      <CatalogScreen title="Service details">
-        <Action secondary onPress={() => setSelected("")}>
-          Back to results
-        </Action>
-        {detail.isPending && <Skeleton label="Loading service" shape="detail" />}
-        {detail.isError && (
-          <>
-            <Message error>{detail.error.message}</Message>
-            <Action secondary onPress={() => void detail.refetch()}>
-              Try again
-            </Action>
-          </>
-        )}
-        {detail.data && !detail.isError && (
-          <CatalogCard>
-            <ServiceSummary service={detail.data} details />
-            <BookService key={detail.data.id} serviceId={detail.data.id} />
-            {detail.data.providerId && (
-              <Reviews key={detail.data.providerId} providerId={detail.data.providerId} />
-            )}
-          </CatalogCard>
-        )}
-      </CatalogScreen>
-    );
-
+    return <Redirect href={{ pathname: "/details/service", params: { serviceId: selected } }} />;
   function submitSearch() {
     const next = input.trim();
     if (next === search && page === 1) void catalog.refetch();

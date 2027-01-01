@@ -14,7 +14,7 @@ const responseSchema = z.object({ approved: z.boolean(), schedule: availabilityS
 const errorText = (value: unknown) =>
   value instanceof Error ? value.message : "Please try again.";
 
-export function ScheduleEditor({ onBack }: { onBack: () => void }) {
+export function ScheduleEditor() {
   const { user } = useSession();
   const cache = useQueryClient();
   const key = ["availability", user?.id];
@@ -25,9 +25,6 @@ export function ScheduleEditor({ onBack }: { onBack: () => void }) {
   });
   return (
     <CatalogScreen title="Availability">
-      <Action secondary onPress={onBack}>
-        Back to appointments
-      </Action>
       <Text style={styles.meta}>
         Set when customers can book you. Times follow Dar es Salaam time.
       </Text>
@@ -149,6 +146,7 @@ function HoursForm({
         </Text>
         <Field
           label="Opens (HH:MM)"
+          placeholder="09:00"
           value={start}
           onChangeText={setStart}
           maxLength={5}
@@ -156,6 +154,7 @@ function HoursForm({
         />
         <Field
           label="Closes (HH:MM)"
+          placeholder="17:00"
           value={end}
           onChangeText={setEnd}
           maxLength={5}
@@ -177,6 +176,7 @@ function HoursForm({
         </Text>
         <Field
           label="Date (YYYY-MM-DD)"
+          placeholder="YYYY-MM-DD"
           value={date}
           onChangeText={setDate}
           maxLength={10}
@@ -184,6 +184,7 @@ function HoursForm({
         />
         <Field
           label="Opens on this date (HH:MM)"
+          placeholder="09:00"
           value={exceptionStart}
           onChangeText={setExceptionStart}
           maxLength={5}
@@ -191,6 +192,7 @@ function HoursForm({
         />
         <Field
           label="Closes on this date (HH:MM)"
+          placeholder="17:00"
           value={exceptionEnd}
           onChangeText={setExceptionEnd}
           maxLength={5}
